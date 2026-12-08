@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Earnings — BASED</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#1a1f2e" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
+<style>
+  :root{--navy:#1a1f2e;--navy-mid:#252b3d;--gold:#c9a84c;--text:#e8e4dc;--muted:#8a8fa8;--red:#e57373;--green:#6fcf97;--serif:Georgia,'Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{background:radial-gradient(ellipse at 50% 0%,#262e45 0%,var(--navy) 60%) var(--navy);color:var(--text);font-family:var(--sans);
+       min-height:100vh;min-height:100dvh;padding:28px 16px calc(28px + env(safe-area-inset-bottom));line-height:1.5}
+  .wrap{width:100%;max-width:560px;margin:0 auto}
+  .top{text-align:center;margin-bottom:26px}
+  .logo{display:inline-flex;align-items:center;padding:10px 20px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.15);text-decoration:none;color:var(--text)}
+  .lk{display:flex;flex-direction:column;align-items:flex-end}
+  .w{display:inline-flex;align-items:center;font-family:var(--serif);font-size:28px;line-height:1}
+  .ring{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.75em;height:1.75em;margin-right:.03em}
+  .ring svg{position:absolute;inset:0;width:100%;height:100%}
+  .b{position:relative;padding-top:.08em}
+  .a{letter-spacing:.11em;margin-right:-.11em}
+  .tag{font-family:var(--serif);font-style:italic;color:var(--gold);font-size:15px;letter-spacing:.5px;margin-top:-5px}
+  h1{font-family:var(--serif);font-weight:normal;font-size:27px;line-height:1.25;margin-bottom:8px;text-align:center}
+  h2{font-family:var(--serif);font-weight:normal;font-size:20px;margin-bottom:10px}
+  .lead{color:var(--muted);font-size:15px;text-align:center;margin-bottom:22px}
+  .box{background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.14);border-radius:16px;padding:20px;margin-bottom:16px}
+  .muted{color:var(--muted)}.small{font-size:13px}
+  label{display:block;font-size:11px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase;margin:14px 0 7px}
+  input[type=email],input[type=password]{width:100%;font:inherit;font-size:17px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:13px 15px;outline:none;-webkit-appearance:none}
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.18)}
+  .btn{display:inline-block;width:100%;margin-top:16px;font:inherit;font-size:16px;font-weight:600;letter-spacing:.5px;color:var(--navy);background:var(--gold);border:0;border-radius:12px;padding:15px;cursor:pointer;text-align:center;text-decoration:none}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;color:var(--gold);border:1px solid rgba(201,168,76,.5);font-weight:500}
+  .btn.small{width:auto;margin:0;padding:9px 14px;font-size:14px}
+  .err{color:var(--red);font-size:13.5px;margin-top:10px;min-height:1em}
+  .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+  .rate{background:rgba(255,255,255,.05);border-radius:12px;padding:12px 8px;text-align:center}
+  .rate b{display:block;font-family:var(--serif);font-size:26px;color:var(--gold);font-weight:normal}
+  .rate span{font-size:12.5px;color:var(--muted)}
+  .rate.me{outline:1.5px solid var(--gold)}
+  ul.list{padding-left:18px;margin:8px 0}ul.list li{margin:5px 0;font-size:14.5px}
+  .terms{max-height:260px;overflow:auto;background:rgba(0,0,0,.18);border-radius:10px;padding:14px 16px;font-size:13.5px;color:#cfcabf}
+  .terms h3{font-size:13.5px;margin:12px 0 4px;color:var(--text)}.terms h3:first-child{margin-top:0}
+  .terms ol{padding-left:18px}.terms li{margin:4px 0}
+  .agree{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14.5px;cursor:pointer;text-transform:none;letter-spacing:0;color:var(--text)}
+  .agree input{width:19px;height:19px;margin-top:2px;accent-color:var(--gold);flex-shrink:0}
+  .linkrow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .linkrow code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.25);border-radius:10px;padding:11px 12px;font-size:14px}
+  .qr{display:flex;gap:16px;align-items:center;margin-top:16px}
+  .qr .code{background:#fff;border-radius:12px;padding:8px;width:136px;height:136px;flex-shrink:0}
+  .qr .code svg,.qr .code img{width:100%;height:100%;display:block}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{background:rgba(255,255,255,.05);border-radius:12px;padding:12px 14px}
+  .stat b{display:block;font-size:20px}.stat span{font-size:12.5px;color:var(--muted)}
+  .stat.gold b{color:var(--gold)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:6px 6px;border-bottom:.5px solid rgba(255,255,255,.14)}
+  td{padding:8px 6px;border-bottom:.5px solid rgba(255,255,255,.07);vertical-align:top}
+  td.r,th.r{text-align:right}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:20px;border:.5px solid rgba(255,255,255,.25);color:var(--muted)}
+  .pill.amber{color:#e0b45c;border-color:rgba(224,180,92,.5)}.pill.green{color:var(--green);border-color:rgba(111,207,151,.5)}.pill.blue{color:#8db8e8;border-color:rgba(141,184,232,.5)}
+  .notice{border-left:3px solid #e0b45c;padding:10px 14px;background:rgba(224,180,92,.08);border-radius:8px;font-size:14px;margin-bottom:16px}
+  .rowbtw{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .foot{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
+  .foot a{color:var(--muted)}
+  a{color:var(--gold)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="based-rings" viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="11"/><circle cx="80" cy="80" r="54" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="11"/><line x1="80" y1="1" x2="80" y2="16" stroke="rgba(255,255,255,0.28)" stroke-width="2"/><line x1="80" y1="144" x2="80" y2="159" stroke="rgba(255,255,255,0.28)" stroke-width="2"/><circle cx="80" cy="80" r="70" fill="none" stroke="#e8e4dc" stroke-width="11" stroke-dasharray="155.41 439.82" transform="translate(160 0) scale(-1 1) rotate(90 80 80)"/><path fill="#e8e4dc" d="M 19.63 34.67 L 30.50 30.50 L 28.42 41.27 Z" transform="translate(160 0) scale(-1 1)"/><circle cx="80" cy="80" r="54" fill="none" stroke="#c9a84c" stroke-width="11" stroke-dasharray="75.30 339.29" transform="translate(160 0) scale(-1 1) rotate(90 80 80)"/><path fill="#c9a84c" d="M 21.48 90.75 L 26.00 80.00 L 32.30 88.76 Z" transform="translate(160 0) scale(-1 1)"/></symbol></svg>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/" aria-label="BASED on values"><div class="lk">
+    <span class="w"><span class="ring"><svg aria-hidden="true" viewBox="0 0 160 160"><use href="#based-rings"/></svg><span class="b">B</span></span><span class="a">ASED</span></span>
+    <span class="tag">on values</span>
+  </div></a></div>
+
+  <main id="main" aria-live="polite"><p class="lead">Loading…</p></main>
+
+  <p class="foot">BASED ON VALUES DATING LIMITED &middot; Registered in England and Wales, company no. 17522425 &middot; <a href="mailto:support@baseddatingonline.com">support@baseddatingonline.com</a> &middot; <a href="/privacy">Privacy</a></p>
+</div>
+
+<script src="supabase-js-2.118.0.js"></script>
+<script src="qrcode-generator-1.4.4.js"></script>
+<script>
+'use strict';
+(function () {
+  // ── Settings ────────────────────────────────────────────────────────────────
+  var SUPABASE_URL = 'https://okubbpsvaogqzdtajiqz.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rdWJicHN2YW9ncXpkdGFqaXF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyOTYwMTQsImV4cCI6MjA5Njg3MjAxNH0.IpsSIU3C9JOJC5JDS7-WlzrOy1QnSxWiPEy6LMLYEoA';
+  var TERMS_VERSION = 'affiliate-terms-2026-12-08';   // change this whenever the terms below change
+  var REF_BASE = 'https://baseddatingonline.com/?ref=';
+  var SIGNED_OUT_FLAG = 'basedSignedOut';               // same flag as the main site: "this browser signed out"
+
+  // Signed out on the main site → don't pick up an old saved sign-in here either
+  try { if (localStorage.getItem(SIGNED_OUT_FLAG) === '1') Object.keys(localStorage).filter(function (k) { return /^sb-.*-auth-token/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  var main = document.getElementById('main');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"'`]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]; }); }
+  var CUR = { gbp: '£', usd: '$', eur: '€', aud: 'A$', cad: 'C$', nzd: 'NZ$' };
+  function money(minor, cur) {
+    var n = Number(minor || 0) / 100;
+    var s = Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < 0 ? '−' : '') + (CUR[String(cur).toLowerCase()] || String(cur).toUpperCase() + ' ') + s;
+  }
+  function day(d) { return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; }
+  function pct(n) { n = Number(n); return (n % 1 ? n.toFixed(1) : String(n)) + '%'; }
+  var PLAN = { id: 'ID verified', plus: 'BASED+', gold: 'BASED Gold', custom: 'your own agreed rate' };
+  var PRODUCT = { plus: 'BASED+', gold: 'BASED Gold', topup: 'Top-up' };
+  var STATUS = { pending: ['amber', 'Held'], payable: ['blue', 'Payable'], in_payout: ['amber', 'Being paid'], paid: ['green', 'Paid'], ready: ['amber', 'Being paid'], cancelled: ['', 'Cancelled'] };
+  function pill(s) { var p = STATUS[s] || ['', s]; return '<span class="pill ' + p[0] + '">' + esc(p[1]) + '</span>'; }
+  var ERRORS = {
+    NOT_SIGNED_IN: 'Please sign in again.',
+    NO_PROFILE: 'Please finish creating your BASED profile in the app first.',
+    NOT_ACTIVE: 'Your account isn’t active at the moment, so you can’t join. Please contact support@baseddatingonline.com.',
+    ID_NOT_VERIFIED: 'You need to pass the photo-ID check in the app before you can join.',
+    TERMS_REQUIRED: 'Please tick to agree to the terms.'
+  };
+  function errText(e) {
+    var m = String((e && e.message) || e || '');
+    for (var k in ERRORS) if (m.indexOf(k) >= 0) return ERRORS[k];
+    return 'Sorry, something went wrong. Please check your connection and try again.';
+  }
+  async function rpc(name, args) {
+    var r = await sb.rpc(name, args || {});
+    if (r.error) throw new Error(r.error.message || 'error');
+    return r.data;
+  }
+
+  // ── The terms members agree to (keep TERMS_VERSION in step) ──────────────────
+  var TERMS = ''
+    + '<h3>BASED affiliate terms</h3><p class="muted small">Version 8 December 2026</p>'
+    + '<h3>1. Who can join</h3><ol><li>You must be 18 or over, have passed BASED’s photo-ID check, and have an active BASED account. You earn only while that stays true.</li>'
+    + '<li>Joining doesn’t make you an employee, agent or partner of BASED. You promote BASED independently.</li></ol>'
+    + '<h3>2. What you earn</h3><ol><li>You earn a share of what BASED receives from members who sign up through your link: their plan payments and top-ups for 12 months from their first payment.</li>'
+    + '<li>“What BASED receives” is the payment after app-store or card fees, refunds and chargebacks, and VAT once BASED is VAT-registered.</li>'
+    + '<li>Your rate depends on your own paid plan when each payment is made: 10% if you are ID verified, 15% with BASED+, 20% with BASED Gold. Gifted or free plans count as ID verified.</li>'
+    + '<li>Your own payments, payments from accounts you control, and sign-ups that are fake or made in breach of these terms don’t earn anything.</li></ol>'
+    + '<h3>3. When you’re paid</h3><ol><li>Each payment is held for 60 days so refunds can be taken back. After that it becomes payable.</li>'
+    + '<li>We pay once a month by bank transfer, when you are owed £25 or more (or the same amount in another currency). We’ll email you for your bank details before your first payment. The account must be in your name.</li>'
+    + '<li>If a payment is refunded after you have been paid, we can take your share of it off your next payment.</li>'
+    + '<li>You are responsible for any tax on what you earn.</li></ol>'
+    + '<h3>4. How you promote BASED</h3><ol><li>Label every post that contains your link as an advert (for example “#ad”), as advertising rules require.</li>'
+    + '<li>Be honest. Don’t promise matches or results, don’t make claims about BASED that aren’t on our website, and don’t share other members’ profiles, photos or messages.</li>'
+    + '<li>No spam, no buying sign-ups, no fake accounts, and no paid search adverts using the BASED name.</li>'
+    + '<li>The BASED name and logo may be used only to promote BASED, and not in a way that harms its reputation.</li></ol>'
+    + '<h3>5. Changes and ending</h3><ol><li>We may change the rates or these terms with 30 days’ notice by email. Changes don’t affect earnings already recorded.</li>'
+    + '<li>We may pause or close your participation if you break these terms. If we close it for a breach, earnings not yet paid may be withheld.</li>'
+    + '<li>You can leave at any time by emailing support@baseddatingonline.com. We’ll pay what you are already owed if it reaches the minimum.</li></ol>'
+    + '<h3>6. Your information</h3><ol><li>We use your account and payment details to run the scheme, as described in our Privacy Policy. You will never be told who signed up through your link, only how many.</li></ol>';
+
+  // ── Screens ─────────────────────────────────────────────────────────────────
+  function showSignIn(note) {
+    main.innerHTML = '<h1>Earn with BASED</h1>'
+      + '<p class="lead">Share BASED and earn a share of what members you bring pay, for their first year. Sign in with your BASED email and password.</p>'
+      + '<form class="box" id="f-in" novalidate>'
+      + '<label for="em">Email</label><input id="em" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required />'
+      + '<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required />'
+      + '<button class="btn" type="submit">Sign in</button><p class="err" id="in-err" role="alert">' + esc(note || '') + '</p>'
+      + '<p class="small muted" style="margin-top:6px">Forgot your password? Reset it in the BASED app or at <a href="/">baseddatingonline.com</a>. Not a member yet? <a href="/">Join BASED</a> first.</p></form>';
+    var f = document.getElementById('f-in');
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button'), err = document.getElementById('in-err');
+      btn.disabled = true; err.textContent = '';
+      var r = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
+      document.getElementById('pw').value = '';
+      if (r.error) { btn.disabled = false; err.textContent = r.error.status === 429 ? 'Too many attempts. Please wait a few minutes.' : 'Email or password is incorrect.'; return; }
+      try { localStorage.removeItem(SIGNED_OUT_FLAG); } catch (x) {}
+      load();
+    });
+  }
+
+  function ratesBox(rates, mine) {
+    rates = rates || {};
+    function one(k, label) { return '<div class="rate' + (mine === k ? ' me' : '') + '"><b>' + esc(pct(rates[k] || 0)) + '</b><span>' + esc(label) + '</span></div>'; }
+    return '<div class="rates">' + one('id', 'ID verified') + one('plus', 'BASED+') + one('gold', 'BASED Gold') + '</div>';
+  }
+
+  function showJoin(d) {
+    var can = !!d.can_join;
+    main.innerHTML = '<h1>Earn with BASED</h1>'
+      + '<p class="lead">Share your own link. When people you bring become paying members, you earn a share of what BASED receives from them for their first year.</p>'
+      + '<div class="box"><h2>How it works</h2>'
+      + '<ul class="list"><li>Your share depends on your own plan:</li></ul>' + ratesBox(d.rates)
+      + '<ul class="list"><li>Every plan payment and top-up from someone who joined through your link counts, for 12 months from their first payment.</li>'
+      + '<li>Each payment is held 60 days for refunds, then paid monthly by bank transfer once you’re owed £25 or more.</li>'
+      + '<li>You see how many people joined and what you’ve earned. You never see who they are.</li></ul></div>'
+      + (can
+        ? '<div class="box"><h2>Terms</h2><div class="terms" tabindex="0">' + TERMS + '</div>'
+          + '<label class="agree"><input type="checkbox" id="ok" /> <span>I’ve read and agree to the BASED affiliate terms.</span></label>'
+          + '<button class="btn" id="join" disabled>Join and get my link</button><p class="err" id="join-err" role="alert"></p></div>'
+        : '<div class="notice">To join, you need a BASED profile that has passed the photo-ID check. Open the BASED app, go to Settings and verify your ID, then come back here.</div>')
+      + '<p class="small muted" style="text-align:center"><a href="#" id="out">Sign out</a></p>';
+    if (can) {
+      var ok = document.getElementById('ok'), join = document.getElementById('join');
+      ok.addEventListener('change', function () { join.disabled = !ok.checked; });
+      join.addEventListener('click', async function () {
+        var err = document.getElementById('join-err'); join.disabled = true; err.textContent = '';
+        try { var r = await rpc('affiliate_join', { p_terms_version: TERMS_VERSION }); showMine(r); window.scrollTo(0, 0); }
+        catch (x) { err.textContent = errText(x); join.disabled = !ok.checked; }
+      });
+    }
+    wireSignOut();
+  }
+
+  function totalsFor(t, field) {
+    var parts = Object.keys(t || {}).filter(function (c) { return Number(t[c][field]); }).map(function (c) { return money(t[c][field], c); });
+    return parts.length ? parts.join(' + ') : money(0, Object.keys(t || {})[0] || 'gbp');
+  }
+
+  function showMine(d) {
+    var link = REF_BASE + d.code;
+    var reason = '';
+    if (d.status === 'paused') reason = 'Your earnings are paused. Payments from members you brought aren’t being counted at the moment. Please contact support@baseddatingonline.com.';
+    else if (d.status === 'closed') reason = 'Your place in the scheme has been closed. Please contact support@baseddatingonline.com if you have questions.';
+    else if (!d.earning) reason = 'You’re not earning at the moment, because your ID check or account isn’t currently active. Open the BASED app to check your account.';
+    var t = d.totals || {};
+    var recent = d.recent || [];
+    var payouts = (d.payouts || []).filter(function (p) { return p.status !== 'cancelled'; });
+    var minp = Number(d.min_payout || 2500);
+    main.innerHTML = '<h1>Your earnings</h1>'
+      + '<p class="lead">Your share: <b style="color:var(--gold)">' + esc(pct(d.rate)) + '</b> with ' + esc(PLAN[d.basis] || d.basis) + '</p>'
+      + (reason ? '<div class="notice">' + esc(reason) + '</div>' : '')
+      + '<div class="box"><h2>Your link</h2><p class="small muted">Share it anywhere. Anyone who signs up after opening it is counted as yours. Please label posts with your link as an advert (#ad).</p>'
+      + '<div class="linkrow"><code id="link">' + esc(link) + '</code><button class="btn small" id="copy" type="button">Copy</button></div>'
+      + '<div class="qr"><div class="code" id="qr" role="img" aria-label="QR code for your link"></div>'
+      + '<div><p class="small muted">People can scan this with their phone camera.</p>'
+      + '<p style="margin-top:10px"><a class="btn small ghost" id="dl" href="#" download="BASED-my-link-QR.png">Download QR code</a></p>'
+      + (navigator.share ? '<p style="margin-top:8px"><button class="btn small ghost" id="share" type="button">Share…</button></p>' : '') + '</div></div></div>'
+      + '<div class="box"><h2>So far</h2><div class="stats">'
+      + '<div class="stat"><b>' + esc(d.signups) + '</b><span>joined with your link</span></div>'
+      + '<div class="stat"><b>' + esc(d.paying_now) + '</b><span>paying now</span></div>'
+      + '<div class="stat"><b>' + esc(totalsFor(t, 'held')) + '</b><span>held (first ' + esc(d.hold_days) + ' days)</span></div>'
+      + '<div class="stat gold"><b>' + esc(totalsFor(t, 'payable')) + '</b><span>ready to pay</span></div>'
+      + '<div class="stat"><b>' + esc(totalsFor(t, 'in_payout')) + '</b><span>being paid now</span></div>'
+      + '<div class="stat"><b>' + esc(totalsFor(t, 'paid')) + '</b><span>paid to you</span></div>'
+      + '</div><p class="small muted" style="margin-top:12px">Paid monthly once you’re owed ' + esc(money(minp, Object.keys(t)[0] || 'gbp')) + ' or more. We’ll email you for your bank details before your first payment.</p></div>'
+      + '<div class="box"><h2>Recent earnings</h2>'
+      + (recent.length ? '<table><tr><th>Date</th><th>What</th><th class="r">Your share</th><th>Status</th></tr>'
+        + recent.map(function (e) {
+            return '<tr><td>' + esc(day(e.date)) + '</td><td>' + (e.kind === 'refund' ? 'Refund · ' : '') + esc(PRODUCT[e.product] || e.product || '') + '<br><span class="small muted">at ' + esc(pct(e.rate)) + '</span></td>'
+              + '<td class="r">' + esc(money(e.amount, e.currency)) + '</td><td>' + pill(e.status) + (e.status === 'pending' ? '<br><span class="small muted">until ' + esc(day(e.payable_at)) + '</span>' : '') + '</td></tr>';
+          }).join('') + '</table>'
+        : '<p class="muted small">Nothing yet. Earnings appear here when someone who joined with your link pays for a plan or top-up.</p>')
+      + '</div>'
+      + (payouts.length ? '<div class="box"><h2>Payments to you</h2><table><tr><th>Date</th><th class="r">Amount</th><th>Status</th></tr>'
+        + payouts.map(function (p) { return '<tr><td>' + esc(day(p.date)) + '</td><td class="r">' + esc(money(p.amount, p.currency)) + '</td><td>' + pill(p.status) + '</td></tr>'; }).join('')
+        + '</table></div>' : '')
+      + '<div class="box"><div class="rowbtw"><h2 style="margin:0">Rates</h2></div>' + ratesBox(d.rates, d.basis)
+      + '<p class="small muted">Your rate follows your own plan each time a payment is made' + (d.basis === 'custom' ? ' (you have your own agreed rate instead)' : '') + '. <a href="#" id="show-terms">Read the terms</a></p>'
+      + '<div class="terms" id="terms" hidden style="margin-top:10px">' + TERMS + '</div></div>'
+      + '<p class="small muted" style="text-align:center"><a href="#" id="out">Sign out</a></p>';
+
+    // QR code for the link (drawn here in the browser)
+    try {
+      var qr = window.qrcode(0, 'M'); qr.addData(link); qr.make();
+      document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      var n = qr.getModuleCount(), px = 12, pad = 4, size = (n + pad * 2) * px;
+      var cv = document.createElement('canvas'); cv.width = cv.height = size;
+      var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#111';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (qr.isDark(y, x)) g.fillRect((x + pad) * px, (y + pad) * px, px, px);
+      document.getElementById('dl').href = cv.toDataURL('image/png');
+    } catch (x) { document.getElementById('qr').parentNode.hidden = true; }
+
+    document.getElementById('copy').addEventListener('click', async function () {
+      var b = this;
+      try { await navigator.clipboard.writeText(link); b.textContent = 'Copied'; }
+      catch (x) { var r = document.createRange(); r.selectNodeContents(document.getElementById('link')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Select and copy'; }
+      setTimeout(function () { b.textContent = 'Copy'; }, 2500);
+    });
+    var sh = document.getElementById('share');
+    if (sh) sh.addEventListener('click', function () { navigator.share({ title: 'BASED', text: 'Dating built on values that matter. Join BASED:', url: link }).catch(function () {}); });
+    document.getElementById('show-terms').addEventListener('click', function (e) { e.preventDefault(); var x = document.getElementById('terms'); x.hidden = !x.hidden; });
+    wireSignOut();
+  }
+
+  function wireSignOut() {
+    var o = document.getElementById('out');
+    if (o) o.addEventListener('click', async function (e) {
+      e.preventDefault();
+      try { await Promise.race([sb.auth.signOut(), new Promise(function (r) { setTimeout(r, 3000); })]); } catch (x) {}
+      try { localStorage.setItem(SIGNED_OUT_FLAG, '1'); Object.keys(localStorage).filter(function (k) { return /^sb-.*-auth-token/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (x) {}
+      showSignIn('You’re signed out.');
+    });
+  }
+
+  async function load() {
+    main.innerHTML = '<p class="lead">Loading…</p>';
+    var s = await sb.auth.getSession();
+    if (!s.data || !s.data.session) return showSignIn();
+    try {
+      var d = await rpc('my_affiliate');
+      if (d.joined) showMine(d); else showJoin(d);
+    } catch (e) {
+      if (/NOT_SIGNED_IN|JWT|401/.test(String(e.message))) return showSignIn('Please sign in again.');
+      main.innerHTML = '<h1>Earnings</h1><div class="box"><p class="err">' + esc(errText(e)) + '</p><button class="btn" id="again" type="button">Try again</button></div>';
+      document.getElementById('again').addEventListener('click', load);
+    }
+  }
+  load();
+}());
+</script>
+</body>
+</html>
