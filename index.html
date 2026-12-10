@@ -319,9 +319,9 @@ body{height:100%;width:100%;margin:0;background:#0f1220;display:flex;align-items
 .sr-legend i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 @media (max-width:360px){.sr-ring,.sr-photo{width:64px;height:64px}.sr-pct{font-size:13.5px}.sr-card{gap:9px}}
 .profile-card{background:var(--navy-mid);border:0.5px solid rgba(255,255,255,0.1);border-radius:17px;padding:15px;display:flex;align-items:center;gap:13px;cursor:pointer;position:relative;}
-.profile-card{transition:transform .12s ease,background-color .12s ease,border-color .12s ease;}
-.profile-card:active,.profile-card.tapped{background:rgba(201,168,76,0.1);border-color:rgba(201,168,76,0.55);transform:scale(0.97);}
-@media (prefers-reduced-motion:reduce){.profile-card{transition:none}.profile-card:active,.profile-card.tapped{transform:none}}
+.profile-card{-webkit-tap-highlight-color:transparent;transition:transform .1s ease-out,background-color .1s ease-out,border-color .1s ease-out;}
+.profile-card.tapped{background:rgba(201,168,76,0.1);border-color:rgba(201,168,76,0.55);transform:scale(0.97);}
+@media (prefers-reduced-motion:reduce){.profile-card{transition:none}.profile-card.tapped{transform:none}}
 .profile-card.locked{opacity:0.4;pointer-events:none;filter:blur(2px);}
 .compat-track{flex:1;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;}
 .compat-fill{height:3px;border-radius:2px;background:var(--gold);}
