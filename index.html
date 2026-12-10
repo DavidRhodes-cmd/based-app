@@ -319,7 +319,9 @@ body{height:100%;width:100%;margin:0;background:#0f1220;display:flex;align-items
 .sr-legend i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 @media (max-width:360px){.sr-ring,.sr-photo{width:64px;height:64px}.sr-pct{font-size:13.5px}.sr-card{gap:9px}}
 .profile-card{background:var(--navy-mid);border:0.5px solid rgba(255,255,255,0.1);border-radius:17px;padding:15px;display:flex;align-items:center;gap:13px;cursor:pointer;position:relative;}
-.profile-card:active{background:rgba(255,255,255,0.05);}
+.profile-card{transition:transform .12s ease,background-color .12s ease,border-color .12s ease;}
+.profile-card:active,.profile-card.tapped{background:rgba(201,168,76,0.1);border-color:rgba(201,168,76,0.55);transform:scale(0.97);}
+@media (prefers-reduced-motion:reduce){.profile-card{transition:none}.profile-card:active,.profile-card.tapped{transform:none}}
 .profile-card.locked{opacity:0.4;pointer-events:none;filter:blur(2px);}
 .compat-track{flex:1;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;}
 .compat-fill{height:3px;border-radius:2px;background:var(--gold);}
@@ -536,7 +538,7 @@ button.ins-tile:active{opacity:0.75;}
   </div>
   <!-- Company details (UK trading disclosure rules: name, number, where registered, registered office) -->
   <div id="welcome-social" style="display:flex;justify-content:center;gap:14px;margin-bottom:6px;opacity:.85"><a href="https://www.instagram.com/baseddating_/" target="_blank" rel="noopener" aria-label="BASED on Instagram" style="color:var(--text-muted);display:inline-flex;padding:6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M16.5 7.5v.01"/></svg></a><a href="https://www.tiktok.com/@baseddating_" target="_blank" rel="noopener" aria-label="BASED on TikTok" style="color:var(--text-muted);display:inline-flex;padding:6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></svg></a><a href="https://x.com/BASEDDATING_" target="_blank" rel="noopener" aria-label="BASED on X" style="color:var(--text-muted);display:inline-flex;padding:6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg></a></div>
-  <p id="welcome-company" style="font-size:10.5px;line-height:1.55;color:var(--text-muted);opacity:.75;text-align:center;padding:0 20px calc(14px + env(safe-area-inset-bottom,0px));margin:0">BASED ON VALUES DATING LIMITED<br>Registered in England and Wales &middot; Company no. 17522425<br>Registered office: 124 Acomb Road, York, YO24&nbsp;4EY, UK<br><span style="text-decoration:underline;cursor:pointer" onclick="openTerms('terms','screen-welcome')">Terms</span> &middot; <span style="text-decoration:underline;cursor:pointer" onclick="openTerms('privacy','screen-welcome')">Privacy</span></p>
+  <p id="welcome-company" style="font-size:10.5px;line-height:1.55;color:var(--text-muted);opacity:.75;text-align:center;padding:0 20px calc(14px + env(safe-area-inset-bottom,0px));margin:0">&copy; 2026 BASED ON VALUES DATING LIMITED &middot; All rights reserved<br>Registered in England and Wales &middot; Company no. 17522425<br>Registered office: 124 Acomb Road, York, YO24&nbsp;4EY, UK<br><span style="text-decoration:underline;cursor:pointer" onclick="openTerms('terms','screen-welcome')">Terms</span> &middot; <span style="text-decoration:underline;cursor:pointer" onclick="openTerms('privacy','screen-welcome')">Privacy</span></p>
 </div>
 
 <!-- PERSONAL DETAILS -->
@@ -667,6 +669,7 @@ button.ins-tile:active{opacity:0.75;}
     </div>
     <p style="font-size:15px;color:var(--text-on-dark);margin:26px 0 6px">Contact us</p>
     <p style="font-size:13px;color:var(--text-muted);line-height:1.55">Need help, or want to tell us something? Email <a href="mailto:support@baseddatingonline.com" style="color:var(--gold)">support@baseddatingonline.com</a> and we’ll get back to you.</p>
+    <p style="font-size:11.5px;color:var(--text-muted);opacity:.8;line-height:1.6;margin:30px 0 8px;text-align:center">&copy; 2026 BASED ON VALUES DATING LIMITED. All rights reserved.<br>BASED, BASED on values and the BASED logos are trade marks of BASED ON VALUES DATING LIMITED.<br>Registered in England and Wales &middot; Company no. 17522425</p>
   </div>
 </div>
 
@@ -3178,7 +3181,7 @@ function renderProfiles(minPct){
         +`${them?`<div class="sr-legend"><span style="color:#e8e4dc"><i style="background:#e8e4dc"></i>Them ${leanLabelHtml(them,true)}</span><span style="color:var(--gold)"><i style="background:var(--gold)"></i>You ${leanLabelHtml(myLean)}</span></div>`:''}</div>`
         +`<div class="sr-photo" style="border-color:rgba(255,255,255,0.12)"><i class="ti ti-lock" style="font-size:24px;color:var(--text-muted)"></i></div></div>`;}
     else{const them=leanOf(p.basedScore),first=String(p.name||'').split(' ')[0]||'Them',dt=distanceText(p);
-      html+=`<div class="profile-card sr-card" style="margin-bottom:12px" onclick="handleProfileTap('${ja(aStr)}',${p.compat},${p.basedScore},'${ja(p.initials)}','${ja(p.name)}',${p.age},'','${ja(p.photo_url||'')}','${profileKey}','${ja(p.religion||'')}')">`
+      html+=`<div class="profile-card sr-card" style="margin-bottom:12px" onclick="tapCard(this,()=>handleProfileTap('${ja(aStr)}',${p.compat},${p.basedScore},'${ja(p.initials)}','${ja(p.name)}',${p.age},'','${ja(p.photo_url||'')}','${profileKey}','${ja(p.religion||'')}'))">`
         +`<div class="sr-ring" aria-label="${p.compat}% compatible. ${esc(first)} ${esc(leanLabel(them))}, you ${esc(leanLabel(myLean))}"><button class="info-icon-btn sr-info" onclick="event.stopPropagation();showScoreInfoPopup('compat')" aria-label="How is this worked out?">i</button>${searchRingsSvg(them,myLean)}<div class="sr-mid"><span class="sr-pct" style="color:${compatColor}">${p.compat}%</span></div></div>`
         +`<div style="flex:1;min-width:0"><div style="font-size:15px;color:var(--text-on-dark);font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.name)}, ${p.age}${p.verified?VERIFIED_TICK:''}</div>`
         +`${dt?`<div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">${esc(dt)}</div>`:''}${badge?`<div style="margin-top:5px">${badge}</div>`:''}`
@@ -3260,6 +3263,13 @@ async function fetchProfileDetails(key){
   p.answers=(data&&data.answers)||new Array(NUM_Q).fill(0);p.religion=(data&&data.religion)||null;p.withheld=false;
   if(!viewedProfiles.has(key)){viewedProfiles.add(key);if(data&&data.new)bumpUsed('profile_views');}
   return p;
+}
+// A tapped search tile lights up and dips slightly before its profile opens, and stays lit while it loads
+function tapCard(el,go){
+  if(!el||el.classList.contains('tapped'))return;
+  el.classList.add('tapped');
+  try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}
+  setTimeout(()=>{Promise.resolve().then(go).catch(()=>{}).finally(()=>setTimeout(()=>el.classList.remove('tapped'),250));},140);
 }
 async function handleProfileTap(aStr,compat,basedScore,inits,name,age,location,photoUrl,profileKey,religion){
   if(!viewedProfiles.has(profileKey)&&outOfFreeViews()){showUpgradePrompt('profile_views','limit');return;}
