@@ -320,6 +320,7 @@ body{height:100%;width:100%;margin:0;background:#0f1220;display:flex;align-items
 @media (max-width:360px){.sr-ring,.sr-photo{width:64px;height:64px}.sr-pct{font-size:13.5px}.sr-card{gap:9px}}
 .profile-card{background:var(--navy-mid);border:0.5px solid rgba(255,255,255,0.1);border-radius:17px;padding:15px;display:flex;align-items:center;gap:13px;cursor:pointer;position:relative;}
 .profile-card{-webkit-tap-highlight-color:transparent;transition:transform .1s ease-out,background-color .1s ease-out,border-color .1s ease-out;}
+#inp-invite::placeholder,#add-invite-inp::placeholder{text-transform:none;}
 .profile-card.tapped{background:rgba(201,168,76,0.1);border-color:rgba(201,168,76,0.55);transform:scale(0.97);}
 @media (prefers-reduced-motion:reduce){.profile-card{transition:none}.profile-card.tapped{transform:none}}
 .profile-card.locked{opacity:0.4;pointer-events:none;filter:blur(2px);}
@@ -575,6 +576,7 @@ button.ins-tile:active{opacity:0.75;}
     <label style="display:flex;align-items:center;gap:9px;margin-bottom:20px;cursor:pointer"><input type="checkbox" id="inp-remember-password" checked style="width:17px;height:17px;accent-color:var(--gold);flex-shrink:0" /><span style="font-size:13px;color:var(--text-muted)">Remember my password on this device</span></label>
     </div>
     <div style="margin-bottom:17px"><label style="font-size:11px;color:var(--text-muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;display:block">Are you married?</label><div style="display:flex;gap:10px" role="group" aria-label="Are you married?"><button class="sex-btn" id="married-yes" tabindex="8" onclick="selectMarried(true)" aria-pressed="false">Yes</button><button class="sex-btn" id="married-no" tabindex="8" onclick="selectMarried(false)" aria-pressed="false">No</button></div></div>
+    <div style="margin-bottom:17px"><label for="inp-invite" style="font-size:11px;color:var(--text-muted);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:8px;display:block">Invite code <span style="text-transform:none;letter-spacing:0">(optional)</span></label><input class="form-input" type="text" id="inp-invite" placeholder="Who told you about BASED? e.g. HENRY" maxlength="30" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase" oninput="fieldErr('inp-invite','')" /></div>
     <label style="display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="inp-agree-terms" tabindex="9" style="width:17px;height:17px;accent-color:var(--gold);flex-shrink:0;margin-top:2px" /><span style="font-size:13px;color:var(--text-muted);line-height:1.4">I agree to the BASED <span style="color:var(--gold);text-decoration:underline" onclick="event.preventDefault();event.stopPropagation();openTerms('terms');">Terms and Conditions</span></span></label>
     <label style="display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="inp-agree-special" tabindex="10" style="width:17px;height:17px;accent-color:var(--gold);flex-shrink:0;margin-top:2px" /><span style="font-size:13px;color:var(--text-muted);line-height:1.4">I agree to BASED processing my <span style="color:var(--gold);text-decoration:underline" onclick="event.preventDefault();event.stopPropagation();openTerms('special');">special category data</span> to operate the Service</span></label>
     <label style="display:flex;align-items:flex-start;gap:9px;margin-bottom:22px;cursor:pointer"><input type="checkbox" id="inp-marketing-consent" tabindex="11" style="width:17px;height:17px;accent-color:var(--gold);flex-shrink:0;margin-top:2px" /><span style="font-size:13px;color:var(--text-muted);line-height:1.4">Send me updates and offers from BASED (optional — you can unsubscribe anytime)</span></label>
@@ -980,6 +982,7 @@ button.ins-tile:active{opacity:0.75;}
       <div style="padding:14px 0;border-bottom:0.5px solid rgba(255,255,255,0.07);display:flex;flex-wrap:wrap;gap:8px">
         <button class="btn-ghost" onclick="openModifyAnswers()" style="font-size:14px;padding:11px 17px"><i class="ti ti-adjustments" style="margin-right:7px;display:inline-block;transform:rotate(90deg)"></i>Modify my answers</button>
         <button class="btn-ghost" onclick="inviteFriends()" style="font-size:14px;padding:11px 17px"><i class="ti ti-user-plus" style="margin-right:7px"></i>Invite friends</button>
+        <button class="btn-ghost" id="invite-code-btn" onclick="openAddInviteCode()" style="display:none;font-size:14px;padding:11px 17px"><i class="ti ti-ticket" style="margin-right:7px"></i>Add an invite code</button>
         <p id="invite-offer" style="display:none;gap:12px;align-items:center;width:100%;font-size:13px;color:var(--text-muted);line-height:1.45;margin-top:4px"></p>
       </div>
       <!-- Plan features (padlocked until you upgrade) -->
@@ -2104,6 +2107,7 @@ function showDetailsStep(mode){
   document.getElementById('details-title').textContent=t;document.getElementById('details-sub').textContent=sub;
   document.getElementById('details-continue-btn').textContent=btn;
   const n=document.getElementById('details-prereg-note');if(n)n.style.display=preregMode&&acc?'block':'none';
+  const ic=document.getElementById('inp-invite');if(ic&&acc&&!ic.value)ic.value=(getReferralCode()||'').toUpperCase(); // came through someone's link
   clearDetailErrors();
   const err=document.getElementById('details-error');if(err)err.style.display='none';
   goTo('screen-details');detailsToTop();
@@ -2152,7 +2156,15 @@ async function tryDetails(){
     myProfile.country=country;myProfile.units=defaultUnitsFor(country);
     myProfile.married=false;
     myProfile.marketing_consent=document.getElementById('inp-marketing-consent').checked;
-    myProfile.referred_by=getReferralCode();
+    const inv=(document.getElementById('inp-invite')?.value||'').trim().toLowerCase();
+    if(inv){
+      if(!/^[a-z0-9][a-z0-9_-]{1,29}$/.test(inv))return fail('That invite code doesn’t look right. Check it, or leave it blank.','inp-invite');
+      let known=null; // null: couldn't check, so let it through (the server tidies it)
+      try{const r=await Promise.race([sb.rpc('check_invite_code',{p_code:inv}),new Promise(res=>setTimeout(()=>res({error:'timeout'}),4000))]);if(!r.error)known=r.data===true;}catch(e){}
+      if(known===false)return fail('We don’t recognise that invite code. Check it, or leave it blank.','inp-invite');
+      try{localStorage.setItem('basedReferralCode',inv);}catch(e){}
+    }
+    myProfile.referred_by=inv||null;
     myProfile.terms_accepted_at=new Date().toISOString();
   }
   if(cred){
@@ -6212,7 +6224,41 @@ function onMyVerificationChanged(p){
 
 // Settings → Current plan, with an Upgrade button unless you're already on Gold
 // Settings → under Invite friends: the 3-friends offer, until it's been earned
+// Settings → Add an invite code: for people who joined without one, during their first 7 days
+function renderInviteCodeBtn(){
+  const b=document.getElementById('invite-code-btn');if(!b)return;
+  const joined=currentUser&&currentUser.created_at?new Date(currentUser.created_at).getTime():0;
+  b.style.display=currentUser&&profileLoaded&&!myProfile.referred_by&&joined&&Date.now()-joined<7*864e5?'':'none';
+}
+function openAddInviteCode(){
+  showModal(`<p style="font-family:var(--serif);font-size:18px;color:var(--text-on-dark);margin-bottom:8px">Add an invite code</p>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin-bottom:14px">Did someone tell you about BASED? Enter their code so they know you came from them. You can only add one, within a week of joining.</p>
+    <input class="form-input" type="text" id="add-invite-inp" placeholder="e.g. HENRY" maxlength="30" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')saveInviteCode()" />
+    <p id="add-invite-err" class="field-err" role="alert" style="display:none;margin-top:8px"></p>
+    <div style="display:flex;gap:10px;margin-top:16px"><button class="btn-ghost" style="flex:1" onclick="removeModal()">Cancel</button><button class="btn-primary" id="add-invite-btn" style="flex:1" onclick="saveInviteCode()">Add code</button></div>`);
+  setTimeout(()=>document.getElementById('add-invite-inp')?.focus(),50);
+}
+async function saveInviteCode(){
+  const inp=document.getElementById('add-invite-inp'),err=document.getElementById('add-invite-err'),btn=document.getElementById('add-invite-btn');
+  if(!inp||!btn)return;
+  const code=inp.value.trim().toLowerCase();
+  const show=m=>{err.textContent=m;err.style.display='block';btn.disabled=false;btn.textContent='Add code';};
+  if(!code)return show('Enter the code you were given.');
+  btn.disabled=true;btn.textContent='Adding…';
+  const {data,error}=await sb.rpc('add_invite_code',{p_code:code});
+  if(error){
+    const m=error.message||'';
+    if(/CODE_NOT_FOUND/.test(m))return show('We don’t recognise that code. Check it and try again.');
+    if(/OWN_CODE/.test(m))return show('That’s your own code: enter the code of the person who told you about BASED.');
+    if(/ALREADY_SET/.test(m)){myProfile.referred_by=myProfile.referred_by||'set';renderInviteCodeBtn();return show('You already have an invite code.');}
+    if(/TOO_LATE/.test(m)){renderInviteCodeBtn();return show('Invite codes can only be added in your first week.');}
+    return show('Sorry, that didn’t work. Please try again.');
+  }
+  myProfile.referred_by=(data&&data.code)||code;
+  removeModal();renderInviteCodeBtn();showToast('Thanks! We’ve noted who invited you.');
+}
 function renderInviteOffer(){
+  renderInviteCodeBtn();
   const el=document.getElementById('invite-offer');if(!el)return;
   const inv=PRE&&PRE.invites,earned=((PRE&&PRE.rewards)||[]).some(r=>r.kind==='invite');
   if(!inv||earned){el.style.display='none';return;}
