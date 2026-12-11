@@ -258,6 +258,10 @@ body{height:100%;width:100%;margin:0;background:#0f1220;display:flex;align-items
 .pf-photo{width:95%;justify-self:center;aspect-ratio:1/1;border-radius:50%;overflow:hidden;background:var(--navy-light);border:2px solid rgba(201,168,76,0.35);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:44px;color:var(--text-on-dark);box-sizing:border-box}
 .pf-photo img{width:100%;height:100%;object-fit:cover}
 .pf-ring svg{display:block;width:100%;height:100%}
+/* The two ends' pictures in small grey circles on a ring (left end at 9 o'clock, right end at 3 o'clock).
+   Grey so they are never mistaken for gold (you) or white (the other person). Any picture set in the console is shown in grey. */
+.end-badge{position:absolute;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:50%;background:#3b4153;border:1.5px solid rgba(255,255,255,0.28);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.end-icon{display:inline-block;flex-shrink:0;background:#a3a9b8;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;vertical-align:middle}
 .pf-end{width:54px;display:flex;justify-content:center}
 .pf-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .pf-cap{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.3px;color:var(--text-muted)}
@@ -718,8 +722,8 @@ button.ins-tile:active{opacity:0.75;}
     <p style="font-family:var(--serif);font-size:24px;color:var(--text-on-dark);text-align:center;margin-bottom:6px">Your Score</p>
     <p style="font-size:14px;color:var(--text-muted);text-align:center;margin-bottom:30px" id="results-answer-count">Calculated from your 15 answers</p>
     <div style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:360px;margin:0 auto 26px">
-      <div style="width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center" id="score-end-left"></div>
-      <div style="position:relative;width:180px;height:180px;flex-shrink:0">
+      <div style="display:none" id="score-end-left"></div>
+      <div style="position:relative;width:180px;height:180px;flex-shrink:0" id="score-ring-box">
         <svg width="180" height="180" viewBox="0 0 160 160" aria-hidden="true">
           <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9"/>
           <line x1="80" y1="141" x2="80" y2="156" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
@@ -734,7 +738,7 @@ button.ins-tile:active{opacity:0.75;}
           <div style="font-size:11px;color:var(--text-muted);letter-spacing:0.3px" id="score-end-name"></div>
         </div>
       </div>
-      <div style="width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center" id="score-end-right"></div>
+      <div style="display:none" id="score-end-right"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:12px;width:100%" class="bottom-safe">
       <button class="btn-primary" id="results-primary-btn" onclick="resultsPrimary()">Find my matches</button>
@@ -1341,6 +1345,12 @@ const FENCE_SVG=`<svg width="64" height="38" viewBox="0 0 64 38" role="img" aria
 // A picture is shown at a set height; wide pictures (a word with a drawing, say) may be up to maxW wide
 // white=true shows the picture in white (the other person's lean, beside their white ring); otherwise in its own colours
 function endImg(side,size,maxW,white){const e=SCALE[side];return e&&e.image?`<img src="${esc(e.image)}" alt="" style="height:${size}px;width:auto;max-width:${maxW||Math.round(size*2.8)}px;object-fit:contain;flex-shrink:0${white?';filter:brightness(0) invert(1)':''}">`:'';}
+// An end's picture in grey (its shape only), px square
+function endIcon(side,px){const e=SCALE[side];if(!e||!e.image)return '';const u='url("'+e.image+'")';return `<span class="end-icon" aria-hidden="true" style="width:${px}px;height:${px}px;-webkit-mask-image:${esc(u)};mask-image:${esc(u)}"></span>`;}
+// Both ends as grey circles on a ring drawn in a 160 viewBox: r is the ring's radius there, px the circle's size
+function endBadges(r,px){const at=side=>{const ic=endIcon(side,Math.round(px*0.6));return ic?`<span class="end-badge" style="left:${((80+(side==='right'?r:-r))/160*100).toFixed(2)}%;width:${px}px;height:${px}px">${ic}</span>`:'';};return at('left')+at('right');}
+// "towards Name", or "towards" and the end's grey picture when the end has no name
+function towardsHtml(side,px){const n=(SCALE[side]&&SCALE[side].name)||'';return n?esc('towards '+n):`<span style="display:inline-flex;align-items:center;gap:4px">towards ${endIcon(side,px)}</span>`;}
 // "towards This", or just "towards" when the end has no name
 function towardsText(side){const n=(SCALE[side]&&SCALE[side].name)||'';return n?'towards '+n:'towards';}
 // "62%" with the picture of the end someone leans towards (or "Middle")
@@ -3392,7 +3402,7 @@ function openProfile(answers,compat,basedScore,inits,name,age,location,photoUrl,
   const ringsSvg=`<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8"/><circle cx="80" cy="80" r="60" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="8"/><line x1="80" y1="1" x2="80" y2="13" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/><line x1="80" y1="147" x2="80" y2="159" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>${scoreRingArc(them,72,8,'#e8e4dc')}${scoreRingArc(me,60,8,'#c9a84c')}</svg>`;
   const ringLabel=`${compat}% compatible. ${first} ${leanLabel(them)}, you ${leanLabel(me)}`;
   document.getElementById('profile-detail-body').innerHTML=`<div class="pd-hero">${topBanner}
-    <div class="pf-rings"><div class="pf-ring" role="button" tabindex="0" style="cursor:help" onclick="showScoreInfoPopup('compat')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" aria-label="${esc(ringLabel)}. How is this worked out?">${ringsSvg}<div class="pf-mid"><span class="pf-pct" style="color:${scoreColor}">${compat}%</span><span class="pf-on" style="font-size:14px;margin-top:2px">Compatible</span></div></div>
+    <div class="pf-rings"><div class="pf-ring" role="button" tabindex="0" style="cursor:help" onclick="showScoreInfoPopup('compat')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" aria-label="${esc(ringLabel)}. How is this worked out?">${ringsSvg}${endBadges(66,30)}<div class="pf-mid"><span class="pf-pct" style="color:${scoreColor}">${compat}%</span><span class="pf-on" style="font-size:14px;margin-top:2px">Compatible</span></div></div>
       <div class="pf-photo"${canGallery&&photoUrl?` role="button" style="cursor:pointer" aria-label="View ${esc(name)}’s photos" onclick="openMatchGallery('${profileKey}',0,'${ja(photoUrl)}')"`:''}>${av}</div></div>
     <div class="pf-legend"><span style="color:#e8e4dc"><i style="background:#e8e4dc"></i>${esc(first)} ${leanLabelHtml(them,true)}</span><span style="color:var(--gold)"><i style="background:var(--gold)"></i>You ${leanLabelHtml(me)}</span><button class="info-icon-btn" onclick="showScoreInfoPopup('based')" aria-label="How the score is worked out">i</button></div>
     ${canGallery?'<div id="profile-photo-strip"></div>':''}</div>
@@ -4471,7 +4481,7 @@ const QUESTION_ART={"1": "\n  <path class=\"qa-g\" d=\"M58 160 L58 128 C40 122 3
 // (Safari hides the real number), so the core count alone is no guide there: memory (Android only) and 2 cores or fewer are.
 const LOW_POWER=(()=>{try{const m=navigator.deviceMemory,c=navigator.hardwareConcurrency;return !!((m&&m<=2)||(c&&c<=2));}catch(e){return false;}})();
 if(LOW_POWER)document.documentElement.classList.add('qa-lite');
-(function(){const st=document.createElement('style');st.textContent=".qa-art{width:150px;height:150px;margin:16px auto 0;display:block}.qa-art svg{width:100%;height:100%;display:block;overflow:visible}.qa-g{fill:none;stroke:#c9a84c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.qa-soft{stroke:rgba(201,168,76,.45)}.qa-dot{fill:#fff3c9;filter:url(#qa-glow);opacity:0}.qa-mv{transform-box:fill-box;transform-origin:center;animation:6s ease-in-out infinite both;animation-play-state:paused}.qa-go .qa-mv{animation-play-state:running}.qa-dots{stroke-dasharray:2 7;animation:qa-flow 1.2s linear infinite}@media (prefers-reduced-motion:reduce){.qa-mv,.qa-dots{animation:none!important}}.qa-hold .qa-mv,.qa-hold .qa-dots{animation-play-state:paused!important}.qa-lite .qa-mv,.qa-lite .qa-dots{animation:none!important}.qa-lite .qa-dot{display:none}@keyframes qa-smoke{0%,8%{transform:translate(0,0);opacity:1}30%{transform:translate(4px,-6px);opacity:.5}52%,100%{transform:translate(0,0);opacity:1}}@keyframes qa-bob{0%,10%{transform:translateY(0)}22%{transform:translateY(-5px)}34%{transform:translateY(0)}46%{transform:translateY(-5px)}58%,100%{transform:translateY(0)}}@keyframes qa-beat{0%,10%{transform:scale(1)}16%{transform:scale(1.18)}22%{transform:scale(1)}28%{transform:scale(1.18)}34%,100%{transform:scale(1)}}@keyframes qa-hop{0%,10%{transform:translateY(0)}16%{transform:translateY(-7px)}22%{transform:translateY(0)}34%{transform:translateY(-7px)}40%,100%{transform:translateY(0)}}@keyframes qa-lift{0%,8%{transform:translateY(0)}18%{transform:translateY(-16px)}28%{transform:translateY(0)}38%{transform:translateY(-16px)}48%,100%{transform:translateY(0)}}@keyframes qa-waves{0%,8%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1)}28%{opacity:0;transform:scale(1.15)}30%{opacity:0;transform:scale(.8)}40%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:scale(1.15)}}@keyframes qa-bob2{0%,30%{transform:translateY(0)}42%{transform:translateY(-5px)}54%{transform:translateY(0)}66%{transform:translateY(-5px)}78%,100%{transform:translateY(0)}}@keyframes qa-beat2{0%,30%{transform:scale(1)}36%{transform:scale(1.15)}42%{transform:scale(1)}48%{transform:scale(1.15)}54%,100%{transform:scale(1)}}@keyframes qa-wave{0%,6%{transform:skewY(0)}18%{transform:skewY(-6deg)}30%{transform:skewY(4deg)}42%{transform:skewY(-6deg)}54%{transform:skewY(4deg)}66%,100%{transform:skewY(0)}}@keyframes qa-sway{0%,6%{transform:rotate(0)}22%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}56%{transform:rotate(-4deg)}70%,100%{transform:rotate(0)}}@keyframes qa-vote{0%,8%{transform:translateY(0);opacity:1}26%{transform:translateY(30px);opacity:1}32%{transform:translateY(40px);opacity:0}33%{transform:translateY(0);opacity:0}48%,100%{transform:translateY(0);opacity:1}}@keyframes qa-coin{0%,8%{transform:translateY(0);opacity:1}24%{transform:translateY(32px);opacity:1}30%{transform:translateY(40px);opacity:0}31%{transform:translateY(0);opacity:0}46%,100%{transform:translateY(0);opacity:1}}@keyframes qa-nudgeR{0%,8%{transform:translateX(0)}18%{transform:translateX(6px)}28%,100%{transform:translateX(0)}}@keyframes qa-nudgeL{0%,34%{transform:translateX(0)}44%{transform:translateX(-6px)}54%,100%{transform:translateX(0)}}@keyframes qa-pulse{0%,6%{opacity:1}22%{opacity:.35}38%{opacity:1}54%{opacity:.35}70%,100%{opacity:1}}@keyframes qa-tilt{0%,6%{transform:rotate(0)}22%{transform:rotate(-6deg)}44%{transform:rotate(6deg)}62%{transform:rotate(-3deg)}76%,100%{transform:rotate(0)}}@keyframes qa-fall{0%{transform:translateY(0);opacity:0}5%{opacity:1}30%{transform:translateY(34px);opacity:1}33%{opacity:0;transform:translateY(34px)}34%{transform:translateY(0);opacity:0}39%{opacity:1}64%{transform:translateY(34px);opacity:1}67%,100%{opacity:0;transform:translateY(34px)}}@keyframes qa-orbit{to{transform:rotate(360deg)}}@keyframes qa-stepA{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}@keyframes qa-stepB{from{transform:rotate(20deg)}to{transform:rotate(-20deg)}}@keyframes qa-hop2{0%,24%{transform:translateY(0)}30%{transform:translateY(-7px)}36%{transform:translateY(0)}48%{transform:translateY(-7px)}54%,100%{transform:translateY(0)}}@keyframes qa-float{0%,6%{transform:translateY(0) rotate(0)}30%{transform:translateY(-4px) rotate(-3deg)}55%{transform:translateY(0) rotate(0)}80%{transform:translateY(-4px) rotate(-3deg)}100%{transform:translateY(0) rotate(0)}}@keyframes qa-flow{to{stroke-dashoffset:-18}}@keyframes qa-climb{0%,6%{transform:translate(0,0);opacity:1}11%{transform:translate(20px,-36px)}16%{transform:translate(40px,-24px)}21%{transform:translate(60px,-60px)}26%{transform:translate(80px,-48px)}31%{transform:translate(99px,-84px)}36%{transform:translate(118px,-72px)}42%{transform:translate(118px,-92px)}47%{transform:translate(118px,-72px)}52%{transform:translate(118px,-92px)}57%{transform:translate(118px,-72px)}82%{transform:translate(118px,-72px);opacity:1}88%{transform:translate(118px,-72px);opacity:0}89%{transform:translate(0,0);opacity:0}96%,100%{transform:translate(0,0);opacity:1}}@keyframes qa-descend{0%,3%{transform:translate(-56px,-48px);opacity:1}8%{transform:translate(-40px,-60px)}13%{transform:translate(-24px,-24px)}18%{transform:translate(-12px,-36px)}23%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}90%{transform:translate(0,0);opacity:0}91%{transform:translate(-56px,-48px);opacity:0}98%,100%{transform:translate(-56px,-48px);opacity:1}}@keyframes qa-reach{0%,25%{transform:rotate(0)}32%,82%{transform:rotate(-46deg)}88%,100%{transform:rotate(0)}}@keyframes qa-reachup{0%,26%{transform:translateY(0)}32%{transform:translateY(-3px)}38%{transform:translateY(0)}44%{transform:translateY(-3px)}50%,100%{transform:translateY(0)}}@keyframes qa-spillA{0%{transform:translate(-12px,-30px) rotate(-200deg);opacity:0}4%{opacity:1}16%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-spillB{0%,10%{transform:translate(-34px,-30px) rotate(-200deg);opacity:0}14%{opacity:1}28%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-spillC{0%,20%{transform:translate(-58px,-31px) rotate(-260deg);opacity:0}24%{opacity:1}40%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-nod{0%,10%{transform:translateY(0)}20%{transform:translateY(-3px)}30%,100%{transform:translateY(0)}}@keyframes qa-nod2{0%,36%{transform:translateY(0)}46%{transform:translateY(-3px)}56%,100%{transform:translateY(0)}}@keyframes qa-stick{0%,52%{transform:rotate(0)}58%{transform:rotate(-5deg)}64%{transform:rotate(0)}70%{transform:rotate(-5deg)}76%,100%{transform:rotate(0)}}";document.head.appendChild(st);})();
+(function(){const st=document.createElement('style');st.textContent=".qa-art{width:150px;height:150px;margin:16px auto 0;display:block}.qa-art.qa-mini{width:64px;height:64px;margin:-4px 0 0 -4px;flex-shrink:0}.qa-mini .qa-g{stroke-width:6}.qa-art svg{width:100%;height:100%;display:block;overflow:visible}.qa-g{fill:none;stroke:#c9a84c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.qa-soft{stroke:rgba(201,168,76,.45)}.qa-dot{fill:#fff3c9;filter:url(#qa-glow);opacity:0}.qa-mv{transform-box:fill-box;transform-origin:center;animation:6s ease-in-out infinite both;animation-play-state:paused}.qa-go .qa-mv{animation-play-state:running}.qa-dots{stroke-dasharray:2 7;animation:qa-flow 1.2s linear infinite}@media (prefers-reduced-motion:reduce){.qa-mv,.qa-dots{animation:none!important}}.qa-hold .qa-mv,.qa-hold .qa-dots{animation-play-state:paused!important}.qa-lite .qa-mv,.qa-lite .qa-dots{animation:none!important}.qa-lite .qa-dot{display:none}@keyframes qa-smoke{0%,8%{transform:translate(0,0);opacity:1}30%{transform:translate(4px,-6px);opacity:.5}52%,100%{transform:translate(0,0);opacity:1}}@keyframes qa-bob{0%,10%{transform:translateY(0)}22%{transform:translateY(-5px)}34%{transform:translateY(0)}46%{transform:translateY(-5px)}58%,100%{transform:translateY(0)}}@keyframes qa-beat{0%,10%{transform:scale(1)}16%{transform:scale(1.18)}22%{transform:scale(1)}28%{transform:scale(1.18)}34%,100%{transform:scale(1)}}@keyframes qa-hop{0%,10%{transform:translateY(0)}16%{transform:translateY(-7px)}22%{transform:translateY(0)}34%{transform:translateY(-7px)}40%,100%{transform:translateY(0)}}@keyframes qa-lift{0%,8%{transform:translateY(0)}18%{transform:translateY(-16px)}28%{transform:translateY(0)}38%{transform:translateY(-16px)}48%,100%{transform:translateY(0)}}@keyframes qa-waves{0%,8%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1)}28%{opacity:0;transform:scale(1.15)}30%{opacity:0;transform:scale(.8)}40%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:scale(1.15)}}@keyframes qa-bob2{0%,30%{transform:translateY(0)}42%{transform:translateY(-5px)}54%{transform:translateY(0)}66%{transform:translateY(-5px)}78%,100%{transform:translateY(0)}}@keyframes qa-beat2{0%,30%{transform:scale(1)}36%{transform:scale(1.15)}42%{transform:scale(1)}48%{transform:scale(1.15)}54%,100%{transform:scale(1)}}@keyframes qa-wave{0%,6%{transform:skewY(0)}18%{transform:skewY(-6deg)}30%{transform:skewY(4deg)}42%{transform:skewY(-6deg)}54%{transform:skewY(4deg)}66%,100%{transform:skewY(0)}}@keyframes qa-sway{0%,6%{transform:rotate(0)}22%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}56%{transform:rotate(-4deg)}70%,100%{transform:rotate(0)}}@keyframes qa-vote{0%,8%{transform:translateY(0);opacity:1}26%{transform:translateY(30px);opacity:1}32%{transform:translateY(40px);opacity:0}33%{transform:translateY(0);opacity:0}48%,100%{transform:translateY(0);opacity:1}}@keyframes qa-coin{0%,8%{transform:translateY(0);opacity:1}24%{transform:translateY(32px);opacity:1}30%{transform:translateY(40px);opacity:0}31%{transform:translateY(0);opacity:0}46%,100%{transform:translateY(0);opacity:1}}@keyframes qa-nudgeR{0%,8%{transform:translateX(0)}18%{transform:translateX(6px)}28%,100%{transform:translateX(0)}}@keyframes qa-nudgeL{0%,34%{transform:translateX(0)}44%{transform:translateX(-6px)}54%,100%{transform:translateX(0)}}@keyframes qa-pulse{0%,6%{opacity:1}22%{opacity:.35}38%{opacity:1}54%{opacity:.35}70%,100%{opacity:1}}@keyframes qa-tilt{0%,6%{transform:rotate(0)}22%{transform:rotate(-6deg)}44%{transform:rotate(6deg)}62%{transform:rotate(-3deg)}76%,100%{transform:rotate(0)}}@keyframes qa-fall{0%{transform:translateY(0);opacity:0}5%{opacity:1}30%{transform:translateY(34px);opacity:1}33%{opacity:0;transform:translateY(34px)}34%{transform:translateY(0);opacity:0}39%{opacity:1}64%{transform:translateY(34px);opacity:1}67%,100%{opacity:0;transform:translateY(34px)}}@keyframes qa-orbit{to{transform:rotate(360deg)}}@keyframes qa-stepA{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}@keyframes qa-stepB{from{transform:rotate(20deg)}to{transform:rotate(-20deg)}}@keyframes qa-hop2{0%,24%{transform:translateY(0)}30%{transform:translateY(-7px)}36%{transform:translateY(0)}48%{transform:translateY(-7px)}54%,100%{transform:translateY(0)}}@keyframes qa-float{0%,6%{transform:translateY(0) rotate(0)}30%{transform:translateY(-4px) rotate(-3deg)}55%{transform:translateY(0) rotate(0)}80%{transform:translateY(-4px) rotate(-3deg)}100%{transform:translateY(0) rotate(0)}}@keyframes qa-flow{to{stroke-dashoffset:-18}}@keyframes qa-climb{0%,6%{transform:translate(0,0);opacity:1}11%{transform:translate(20px,-36px)}16%{transform:translate(40px,-24px)}21%{transform:translate(60px,-60px)}26%{transform:translate(80px,-48px)}31%{transform:translate(99px,-84px)}36%{transform:translate(118px,-72px)}42%{transform:translate(118px,-92px)}47%{transform:translate(118px,-72px)}52%{transform:translate(118px,-92px)}57%{transform:translate(118px,-72px)}82%{transform:translate(118px,-72px);opacity:1}88%{transform:translate(118px,-72px);opacity:0}89%{transform:translate(0,0);opacity:0}96%,100%{transform:translate(0,0);opacity:1}}@keyframes qa-descend{0%,3%{transform:translate(-56px,-48px);opacity:1}8%{transform:translate(-40px,-60px)}13%{transform:translate(-24px,-24px)}18%{transform:translate(-12px,-36px)}23%{transform:translate(0,0)}84%{transform:translate(0,0);opacity:1}90%{transform:translate(0,0);opacity:0}91%{transform:translate(-56px,-48px);opacity:0}98%,100%{transform:translate(-56px,-48px);opacity:1}}@keyframes qa-reach{0%,25%{transform:rotate(0)}32%,82%{transform:rotate(-46deg)}88%,100%{transform:rotate(0)}}@keyframes qa-reachup{0%,26%{transform:translateY(0)}32%{transform:translateY(-3px)}38%{transform:translateY(0)}44%{transform:translateY(-3px)}50%,100%{transform:translateY(0)}}@keyframes qa-spillA{0%{transform:translate(-12px,-30px) rotate(-200deg);opacity:0}4%{opacity:1}16%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-spillB{0%,10%{transform:translate(-34px,-30px) rotate(-200deg);opacity:0}14%{opacity:1}28%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-spillC{0%,20%{transform:translate(-58px,-31px) rotate(-260deg);opacity:0}24%{opacity:1}40%,84%{transform:translate(0,0) rotate(0);opacity:1}90%,100%{transform:translate(0,0) rotate(0);opacity:0}}@keyframes qa-nod{0%,10%{transform:translateY(0)}20%{transform:translateY(-3px)}30%,100%{transform:translateY(0)}}@keyframes qa-nod2{0%,36%{transform:translateY(0)}46%{transform:translateY(-3px)}56%,100%{transform:translateY(0)}}@keyframes qa-stick{0%,52%{transform:rotate(0)}58%{transform:rotate(-5deg)}64%{transform:rotate(0)}70%{transform:rotate(-5deg)}76%,100%{transform:rotate(0)}}";document.head.appendChild(st);})();
 let qaRun=0;
 // The picture uses whatever room is left above the Next button (up to 150px), so it's never half
 // hidden on a small phone; with too little room it's left out rather than cut off
@@ -4490,7 +4500,7 @@ function mountQuestionArt(el,qid){
   if(!inner){el.innerHTML='';el.style.display='none';return;}
   el.style.display='';
   el.innerHTML='<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><defs><filter id="qa-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 1  0 0 0 0 0.82  0 0 0 0 0.4  0 0 0 1.6 0" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+inner+'</svg>';
-  const svg=el.firstChild,run=++qaRun,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const svg=el.firstChild,run=el._qaRun=(el._qaRun||0)+1,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const later=[...svg.querySelectorAll('[data-nodraw]')];later.forEach(x=>x.style.visibility='hidden');
   let t=250;const strokes=[];const spEl=svg.querySelector('[data-speed]'),sp=spEl?parseFloat(spEl.dataset.speed):0.30,fast=sp>0.30;
   for(const p of svg.querySelectorAll('.qa-g:not([data-nodraw])')){
@@ -4505,7 +4515,7 @@ function mountQuestionArt(el,qid){
   if(still){finish();return;}
   const t0=performance.now();
   (function tick(){
-    if(run!==qaRun||!svg.isConnected)return;
+    if(run!==el._qaRun||!svg.isConnected)return;
     const now=performance.now()-t0;
     for(const s of strokes){
       const pr=Math.min(1,Math.max(0,(now-s.start)/s.dur)),e=pr<1?pr*pr*(3-2*pr)*0.15+pr*0.85:1;
@@ -4690,6 +4700,7 @@ function renderModifyAnswers(){
     const picker=isFaithQ?religionPickerHtml('modify-religion-picker',v>0?modifyTempReligion:null,v>0):'';
     return `${sectionDivider}<div class="q-card" style="margin-bottom:12px;padding:14px 14px 10px;background:rgba(255,255,255,0.035);border:0.5px solid rgba(255,255,255,0.08);border-radius:14px">
       <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px">
+        ${QUESTION_ART[q.id]?`<div class="qa-art qa-mini qa-hold" data-qid="${esc(String(q.id))}" aria-hidden="true"></div>`:''}
         <p class="stmt-text" style="font-family:var(--serif);font-size:18px;color:var(--text-on-dark);line-height:1.3;flex:1">${esc(q.text)}</p>
         <span id="modify-val-${i}" style="font-size:13px;color:var(--gold);font-weight:600;flex-shrink:0;margin-top:1px">${ansLabel(v)}</span>
         <button class="info-icon-btn" onclick="showInfoPopup(${i})" aria-label="What does this mean?">i</button>
@@ -4701,6 +4712,20 @@ function renderModifyAnswers(){
       ${q.id===CHILDREN_QID?kidsTickHtml('modify-has-children',modifyTempChildren,'modifyTempChildren=this.checked',true):''}
     </div>`;
   }).join('')+`<div class="bottom-safe" style="padding:8px 0 12px"><button class="btn-primary" style="font-size:15px" onclick="saveModifyAnswers()">Save</button></div>`;
+  watchModifyArt();
+}
+// Each question's picture draws when it scrolls into view, and only moves while it's on screen
+let modifyArtObs=null;
+function watchModifyArt(){
+  if(modifyArtObs){modifyArtObs.disconnect();modifyArtObs=null;}
+  const els=document.querySelectorAll('#modify-answers-list .qa-mini');
+  const show=(el,on)=>{
+    if(on&&!el.dataset.drawn){el.dataset.drawn='1';mountQuestionArt(el,el.dataset.qid);}
+    el.classList.toggle('qa-hold',!on);
+  };
+  if(!('IntersectionObserver' in window)){els.forEach(el=>show(el,true));return;}
+  modifyArtObs=new IntersectionObserver(es=>es.forEach(e=>show(e.target,e.isIntersecting)),{threshold:0.4});
+  els.forEach(el=>modifyArtObs.observe(el));
 }
 function cancelModifyAnswers(){goTo('screen-edit-profile');}
 function modifyAnswersChanged(){
@@ -4745,9 +4770,9 @@ function renderMiniScore(){
   const allZero=QUESTIONS.every(q=>(myAnswers[q.slot]||0)===0);
   const C=2*Math.PI*68,tip=scoreTip(l.pct,68,10),len=tip.len;
   const tf=l.side==='right'?'translate(160 0) scale(-1 1) rotate(90 80 80)':'rotate(90 80 80)';
-  const end=side=>{const on=l.side===side&&l.pct;return `<div style="width:62px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center"><div style="opacity:${on?1:0.45}">${endImg(side,20,52)}</div>${SCALE[side].name?`<div style="font-size:10px;line-height:1.25;color:${on?'var(--gold)':'var(--text-muted)'}">${esc(SCALE[side].name)}</div>`:''}</div>`;};
   const label=l.side&&l.pct?towardsText(l.side):allZero?'On the fence':'In the middle';
-  box.innerHTML=`${end('left')}<div style="position:relative;width:104px;height:104px;flex-shrink:0" role="img" aria-label="Your score: ${l.pct}% ${esc(label)}">
+  const labelHtml=l.side&&l.pct?towardsHtml(l.side,11):esc(label);
+  box.innerHTML=`<div style="position:relative;width:104px;height:104px;flex-shrink:0" role="img" aria-label="Your score: ${l.pct}% ${esc(label)}">
     <svg width="104" height="104" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
       <line x1="80" y1="141" x2="80" y2="156" stroke="rgba(255,255,255,0.3)" stroke-width="2"/><line x1="80" y1="4" x2="80" y2="19" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
       <circle cx="80" cy="80" r="68" fill="none" stroke="#c9a84c" stroke-width="10" stroke-linecap="butt" stroke-dasharray="${len} ${C}" transform="${tf}" style="opacity:${l.pct?1:0}"/>
@@ -4756,7 +4781,7 @@ function renderMiniScore(){
     <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
       <div style="font-size:11px;letter-spacing:1px;color:var(--text-muted);margin-bottom:1px">MY SCORE</div>
       <div style="font-size:22px;line-height:1.1;font-weight:700;color:var(--gold);font-family:var(--serif)">${l.pct}%</div>
-      <div style="font-size:9.5px;line-height:1.2;color:var(--text-muted);max-width:76px">${esc(label)}</div></div></div>${end('right')}`;
+      <div style="font-size:9.5px;line-height:1.2;color:var(--text-muted);max-width:76px">${labelHtml}</div></div>${endBadges(68,22)}</div>`;
 }
 let scoreAnimId=0;
 function showResults(){
@@ -4782,11 +4807,11 @@ function showResults(){
   const imgBox=document.getElementById('score-end-img');
   imgBox.innerHTML=!(l.side&&l.pct)&&allZero?FENCE_SVG:'';
   imgBox.style.display=imgBox.innerHTML?'flex':'none';
-  document.getElementById('score-end-name').textContent=l.side&&l.pct?towardsText(l.side):allZero?'You’re on the fence!':'In the middle';
-  for(const side of ['left','right']){
-    const on=l.side===side&&l.pct;
-    document.getElementById('score-end-'+side).innerHTML=`<div style="opacity:${on?1:0.45}">${endImg(side,28,72)}</div>${SCALE[side].name?`<div style="font-size:11px;line-height:1.3;color:${on?'var(--gold)':'var(--text-muted)'}">${esc(SCALE[side].name)}</div>`:''}`;
-  }
+  document.getElementById('score-end-name').innerHTML=l.side&&l.pct?towardsHtml(l.side,14):allZero?'You’re on the fence!':'In the middle';
+  // The ends sit on the ring as grey circles (left at 9 o'clock, right at 3 o'clock)
+  const ringBox=document.getElementById('score-ring-box');
+  ringBox.querySelectorAll('.end-badge').forEach(e=>e.remove());
+  ringBox.insertAdjacentHTML('beforeend',endBadges(68,32));
   // Before an account exists, the score leads on to creating the profile
   const pb=document.getElementById('results-primary-btn');
   pb.textContent=(inSignup()||!currentUser)?'Finish my profile':needsWaiting()?'Continue':'Find my matches';
