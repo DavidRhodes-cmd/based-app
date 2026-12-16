@@ -1253,11 +1253,12 @@ function watchForEndedSession(res){
 // Inside the iPhone/Android app (Capacitor) the page's own address is capacitor://localhost, which
 // means nothing in an email or a shared link, so links point at the website instead.
 const IS_APP=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
-// The iPhone app takes payments through Apple (see "Paying in the iPhone app")
+// The phone apps take payments through their own store: Apple on iPhone, Google Play on Android (see "Paying in the phone apps")
 const APP_PLATFORM=IS_APP&&typeof window.Capacitor.getPlatform==='function'?window.Capacitor.getPlatform():'web';
-const STORE_PAY=APP_PLATFORM==='ios';
+const STORE_PAY=APP_PLATFORM==='ios'||APP_PLATFORM==='android';
+const ON_PLAY=APP_PLATFORM==='android';
 let mySubSource=null;     // where the plan is paid for: stripe | apple | google (null = nowhere yet)
-let storeProducts={};     // {plus:{product, price, intro}, gold:{…}} from Apple
+let storeProducts={};     // {plus:{product, price, intro}, gold:{…}} from Apple or Google Play
 const PUBLIC_URL=IS_APP?'https://www.baseddatingonline.com/':window.location.origin+window.location.pathname;
 const sb = createClient(
   'https://okubbpsvaogqzdtajiqz.supabase.co',
@@ -5063,7 +5064,7 @@ async function loadPermissions(){
   const preDone=loadPrereg();
   const pricesDone=loadPrices();
   loadTopUps();
-  storeInit(); // iPhone app: Apple's prices and purchases
+  storeInit(); // phone apps: the store's prices and purchases
   getMyReferralCode(); // ready for Invite friends
   let ok=false;
   for(let i=0;i<2&&!ok;i++){
@@ -5493,17 +5494,20 @@ function closeUpgradeScreens(){
   const back=(upgradeState&&upgradeState.returnTo)||'screen-main';upgradeState=null;
   if(back==='screen-edit-profile'){renderPlanRow();goTo('screen-edit-profile');}else goMain();
 }
-// ─── Paying in the iPhone app (Apple in-app purchase, through RevenueCat) ──────
-// Apple only allows its own payments for plans and packs bought in an iPhone app, so there BASED+,
-// Gold and top-ups are bought through Apple, never Stripe. RevenueCat handles the purchase; the server
+// ─── Paying in the phone apps (Apple and Google Play in-app purchase, through RevenueCat) ──────
+// Apple and Google only allow their own payments for plans and packs bought in their apps, so there BASED+,
+// Gold and top-ups are bought through the store, never Stripe. RevenueCat handles the purchase; the server
 // (store-purchases) then asks RevenueCat what was bought and sets the plan, just as Stripe's webhook does.
 // The member's RevenueCat id is their BASED account id (never their email).
-// Android to follow (Google Play billing): until then the Android app keeps using Stripe.
+// Google Play uses the same product ids as the App Store (each plan's base plan is "monthly").
 const RC_IOS_KEY='appl_LUZzKbSsQKFPyXzysCyXebuZtuX'; // RevenueCat → API keys → the App Store app's public key (safe to be in the app)
+const RC_ANDROID_KEY='';  // RevenueCat → API keys → the Play Store app's public key (goog_…). Until it's set, Android can't take payments.
+const STORE_NAME=ON_PLAY?'Google Play':'the App Store';
+const STORE_ACCOUNT=ON_PLAY?'Google account':'Apple ID';
 const STORE_IDS={plus:'based_plus_monthly',gold:'based_gold_monthly'};
 const APPLE_TERMS_URL='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 // (STORE_PAY, APP_PLATFORM, mySubSource and storeProducts are set near the top, by IS_APP)
-let storeTopUps={};       // App Store product id -> Apple's product (one-off packs)
+let storeTopUps={};       // store product id -> the store's product (one-off packs)
 let storeUser=null,storeStarting=null,storeBusy=false;
 const RC=()=>(IS_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Purchases)||null;
 function planPaidThrough(){return mySubSource||(myStripeCustomer?'stripe':null);}
@@ -5519,23 +5523,27 @@ function storeInit(){
     const P=RC();
     try{
       const {isConfigured}=await P.isConfigured().catch(()=>({isConfigured:false}));
-      if(!isConfigured)await P.configure({apiKey:RC_IOS_KEY,appUserID:uid});
+      const apiKey=ON_PLAY?RC_ANDROID_KEY:RC_IOS_KEY;
+      if(!apiKey)throw new Error('no RevenueCat key for '+APP_PLATFORM);
+      if(!isConfigured)await P.configure({apiKey,appUserID:uid});
       else await P.logIn({appUserID:uid});
       storeUser=uid;
       const {products}=await P.getProducts({productIdentifiers:Object.values(STORE_IDS)});
       let elig={};
-      try{elig=await P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:Object.values(STORE_IDS)})||{};}catch(e){}
+      if(!ON_PLAY)try{elig=await P.checkTrialOrIntroductoryPriceEligibility({productIdentifiers:Object.values(STORE_IDS)})||{};}catch(e){}
       const out={};
       for(const [t,id] of Object.entries(STORE_IDS)){
-        const pr=(products||[]).find(x=>x.identifier===id);if(!pr)continue;
+        // (Google Play names a plan "product:base-plan", e.g. based_plus_monthly:monthly)
+        const pr=(products||[]).find(x=>x.identifier===id)||(products||[]).find(x=>String(x.identifier).split(':')[0]===id);if(!pr)continue;
         const st=elig[id]&&elig[id].status;
-        // First-month price: only while Apple says this Apple ID can still have it
-        const intro=pr.introPrice&&pr.introPrice.priceString&&(st===2||(st===0&&!(PRICES&&PRICES.first_month===false)))?pr.introPrice.priceString:null;
+        // First-month price: only while the store says this account can still have it
+        // (Google Play only offers its introductory price to accounts that can have it, so its price is shown as given)
+        const intro=pr.introPrice&&pr.introPrice.priceString&&(ON_PLAY||st===2||(st===0&&!(PRICES&&PRICES.first_month===false)))?pr.introPrice.priceString:null;
         out[t]={product:pr,price:pr.priceString,intro};
       }
       storeProducts=out;
       return true;
-    }catch(e){console.warn('App Store unavailable:',e&&(e.message||e.code)||e);storeStarting=null;return false;}
+    }catch(e){console.warn('Store unavailable:',e&&(e.message||e.code)||e);storeStarting=null;return false;}
   })();
   return storeStarting;
 }
@@ -5544,7 +5552,7 @@ async function storeLoadTopUps(){
   const ids=((TOPUP&&TOPUP.offers)||[]).map(o=>o.store_product_id).filter(id=>id&&!storeTopUps[id]);
   if(!ids.length)return;
   try{const {products}=await RC().getProducts({productIdentifiers:ids,type:'NON_SUBSCRIPTION'});for(const p of products||[])storeTopUps[p.identifier]=p;}
-  catch(e){console.warn('App Store packs unavailable:',e&&(e.message||e.code)||e);}
+  catch(e){console.warn('Store packs unavailable:',e&&(e.message||e.code)||e);}
 }
 // Asks the server to read the member's purchases from RevenueCat and put them on their account
 async function storeSync(){
@@ -5559,18 +5567,24 @@ const storeCancelled=e=>!!e&&(e.userCancelled===true||String(e.code)==='1');
 function storeError(e,what){
   if(storeCancelled(e))return; // closed Apple's sheet: nothing to say
   const code=e&&String(e.code);
-  showToast(code==='3'?'Purchases aren’t allowed on this iPhone (check Screen Time settings).'
+  showToast(code==='3'?(ON_PLAY?'Purchases aren’t allowed on this phone (check Family Link or Google Play settings).':'Purchases aren’t allowed on this iPhone (check Screen Time settings).')
     :code==='6'?'Your payment is waiting for approval. Your plan will start once it’s approved.'
-    :`Sorry, the App Store couldn’t complete ${what} just now. You haven’t been charged. Please try again shortly.`,true,4500);
+    :`Sorry, ${STORE_NAME} couldn’t complete ${what} just now. You haven’t been charged. Please try again shortly.`,true,4500);
 }
 // Buy BASED+ or Gold through Apple
 async function storeBuy(tier){
   if(storeBusy)return;
   if(planPaidThrough()==='stripe'&&mySubStatusLive()){storeManageElsewhere();return;}
-  storeBusy=true;busyModal('Opening the App Store…');
+  storeBusy=true;busyModal(`Opening ${STORE_NAME}…`);
   try{
-    if(!(await storeInit())||!storeProducts[tier]){removeModal();showToast('The App Store isn’t available just now. Please try again shortly.',true,4000);return;}
-    await RC().purchaseStoreProduct({product:storeProducts[tier].product});
+    if(!(await storeInit())||!storeProducts[tier]){removeModal();showToast(`${ON_PLAY?'Google Play':'The App Store'} isn’t available just now. Please try again shortly.`,true,4000);return;}
+    const buy={product:storeProducts[tier].product};
+    // Google Play: moving between BASED+ and Gold replaces the plan already paid for there, rather than adding a second one.
+    // Up to Gold starts now, charging just the difference for the rest of the month; down to BASED+ starts when the paid month ends.
+    // (Apple does this by itself, as both plans are in one subscription group.)
+    if(ON_PLAY&&mySubSource==='google'&&mySubStatusLive()&&STORE_IDS[mySubTier]&&mySubTier!==tier)
+      buy.googleProductChangeInfo={oldProductIdentifier:STORE_IDS[mySubTier],prorationMode:tier==='gold'?2:6};
+    await RC().purchaseStoreProduct(buy);
     busyModal('Confirming your purchase…');
     await storeAfterPurchase();
   }catch(e){removeModal();storeError(e,'your purchase');}
@@ -5596,7 +5610,7 @@ async function storeBuyTopUp(id){
   const o=((TOPUP&&TOPUP.offers)||[]).find(x=>Number(x.id)===Number(id));
   const pr=o&&storeTopUps[o.store_product_id];
   if(!pr){showToast('That top-up isn’t available just now.',true,3000);return;}
-  storeBusy=true;busyModal('Opening the App Store…');
+  storeBusy=true;busyModal(`Opening ${STORE_NAME}…`);
   try{
     await RC().purchaseStoreProduct({product:pr});
     busyModal('Adding your top-up…');
@@ -5610,7 +5624,7 @@ async function storeBuyTopUp(id){
   }catch(e){removeModal();storeError(e,'your top-up');}
   finally{storeBusy=false;}
 }
-// Settings → Restore purchases (e.g. a new iPhone, or the app reinstalled)
+// Settings → Restore purchases (e.g. a new phone, or the app reinstalled)
 async function storeRestore(){
   if(storeBusy)return;
   storeBusy=true;busyModal('Restoring your purchases…');
@@ -5620,27 +5634,29 @@ async function storeRestore(){
     const {ok,data}=await storeSync();
     await refreshPermissions(true);reloadMySubscription();
     removeModal();
-    showToast(ok&&data.tier&&data.tier!=='none'?`Restored: you’re on ${TIER_LABEL[data.tier]} ✓`:'There was no plan to restore for this Apple ID.',false,3500);
+    showToast(ok&&data.tier&&data.tier!=='none'?`Restored: you’re on ${TIER_LABEL[data.tier]} ✓`:`There was no plan to restore for this ${STORE_ACCOUNT}.`,false,3500);
   }catch(e){removeModal();storeError(e,'the restore');}
   finally{storeBusy=false;}
 }
 // Manage, cancel or resume a plan that isn't paid for here
 function storeManageElsewhere(){
   const by=planPaidThrough();
-  if(STORE_PAY&&by==='apple'){window.open('https://apps.apple.com/account/subscriptions','_blank');return;}
+  if(STORE_PAY&&!ON_PLAY&&by==='apple'){window.open('https://apps.apple.com/account/subscriptions','_blank');return;}
+  if(ON_PLAY&&by==='google'){window.open('https://play.google.com/store/account/subscriptions?package=com.baseddatingonline.app','_blank');return;}
   const msg=by==='apple'?'Your plan is paid for through the App Store. To change or cancel it, on your iPhone go to <b>Settings</b>, tap your name, then <b>Subscriptions</b>.'
     :by==='google'?'Your plan is paid for through Google Play. To change or cancel it, open the <b>Play Store</b> app, tap your profile picture, then <b>Payments and subscriptions</b>.'
     :'Your plan is paid for on the BASED website, so it’s changed or cancelled there, signed in with this account.';
   showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:10px;text-align:center">Your plan</p><p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:22px;text-align:center">${msg}</p><button class="btn-primary" style="font-size:15px" onclick="removeModal()">OK</button>`);
 }
-// Apple's required wording beside a subscription (price, length, renewal, how to cancel)
+// The store's required wording beside a subscription (price, length, renewal, how to cancel)
 function storeTermsNote(sel,intro){
   const first=sel&&intro?`${intro} for your first month, then ${TIER_PRICE[sel]} a month. `:sel?`${TIER_PRICE[sel]} a month. `:'';
+  if(ON_PLAY)return `${first}Payment is charged to your Google account through Google Play. Your subscription renews automatically each month until you cancel. Manage or cancel any time in the Play Store under Payments and subscriptions.`;
   return `${first}Payment is charged to your Apple ID. Your subscription renews automatically each month unless you cancel at least 24 hours before the end of the current month. Manage or cancel any time in your Apple ID settings.`;
 }
 function storeLinks(from){
   const l='color:var(--gold);text-decoration:underline;text-underline-offset:2px;cursor:pointer';
-  return `<br><span style="${l}" onclick="openTerms('terms','${from}')">Terms</span> · <span style="${l}" onclick="openTerms('privacy','${from}')">Privacy notice</span> · <a href="${APPLE_TERMS_URL}" target="_blank" rel="noopener" style="${l}">Apple’s licence terms</a> · <span style="${l}" onclick="storeRestore()">Restore purchases</span>`;
+  return `<br><span style="${l}" onclick="openTerms('terms','${from}')">Terms</span> · <span style="${l}" onclick="openTerms('privacy','${from}')">Privacy notice</span> · ${ON_PLAY?'':`<a href="${APPLE_TERMS_URL}" target="_blank" rel="noopener" style="${l}">Apple’s licence terms</a> · `}<span style="${l}" onclick="storeRestore()">Restore purchases</span>`;
 }
 
 // Stripe's page for changing card, seeing receipts or cancelling
