@@ -5501,7 +5501,7 @@ function closeUpgradeScreens(){
 // The member's RevenueCat id is their BASED account id (never their email).
 // Google Play uses the same product ids as the App Store (each plan's base plan is "monthly").
 const RC_IOS_KEY='appl_LUZzKbSsQKFPyXzysCyXebuZtuX'; // RevenueCat → API keys → the App Store app's public key (safe to be in the app)
-const RC_ANDROID_KEY='';  // RevenueCat → API keys → the Play Store app's public key (goog_…). Until it's set, Android can't take payments.
+const RC_ANDROID_KEY='goog_cdMvabexTMiJCsmeTWVFSgiucaF'; // RevenueCat → API keys → the Play Store app's public key (safe to be in the app)
 const STORE_NAME=ON_PLAY?'Google Play':'the App Store';
 const STORE_ACCOUNT=ON_PLAY?'Google account':'Apple ID';
 const STORE_IDS={plus:'based_plus_monthly',gold:'based_gold_monthly'};
@@ -5551,7 +5551,7 @@ async function storeLoadTopUps(){
   if(!STORE_PAY||!(await storeInit()))return;
   const ids=((TOPUP&&TOPUP.offers)||[]).map(o=>o.store_product_id).filter(id=>id&&!storeTopUps[id]);
   if(!ids.length)return;
-  try{const {products}=await RC().getProducts({productIdentifiers:ids,type:'NON_SUBSCRIPTION'});for(const p of products||[])storeTopUps[p.identifier]=p;}
+  try{const {products}=await RC().getProducts({productIdentifiers:ids,type:'NON_SUBSCRIPTION'});for(const p of products||[])storeTopUps[String(p.identifier).split(':')[0]]=p;} // (Google Play may add ":purchase-option")
   catch(e){console.warn('Store packs unavailable:',e&&(e.message||e.code)||e);}
 }
 // Asks the server to read the member's purchases from RevenueCat and put them on their account
