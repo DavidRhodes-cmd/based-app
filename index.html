@@ -677,6 +677,9 @@ button.ins-tile:active{opacity:0.75;}
       <button onclick="openRightErase()"><i class="ti ti-trash"></i><span><b>Delete your account and data</b><small>Right to erasure (“to be forgotten”)</small></span><i class="ti ti-chevron-right"></i></button>
       <button onclick="openDataRequest()"><i class="ti ti-file-download"></i><span><b>Request a copy of your data</b><small>Right of access and right to data portability</small></span><i class="ti ti-chevron-right"></i></button>
     </div>
+    <div class="rights-list" style="margin-top:22px">
+      <button onclick="openProblemDetails()"><i class="ti ti-bug"></i><span><b>Problem details</b><small>Recent problems on this device, with their reason codes</small></span><i class="ti ti-chevron-right"></i></button>
+    </div>
     <p style="font-size:15px;color:var(--text-on-dark);margin:26px 0 6px">Contact us</p>
     <p style="font-size:13px;color:var(--text-muted);line-height:1.55">Need help, or want to tell us something? Email <a href="mailto:support@baseddatingonline.com" style="color:var(--gold)">support@baseddatingonline.com</a> and we’ll get back to you.</p>
     <p style="font-size:11.5px;color:var(--text-muted);opacity:.8;line-height:1.6;margin:30px 0 8px;text-align:center">&copy; 2026 BASED ON VALUES DATING LIMITED. All rights reserved.<br>BASED, BASED on values and the BASED logos are trade marks of BASED ON VALUES DATING LIMITED.<br>Registered in England and Wales &middot; Company no. 17522425</p>
@@ -1505,7 +1508,49 @@ function ja(v){return esc(String(v??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"
 function showModal(html){removeModal();const bd=document.createElement('div');bd.className='modal-backdrop';bd.id='modal-bd';bd.innerHTML=`<div class="modal-box">${html}</div>`;document.getElementById('app-shell').appendChild(bd);}
 function removeModal(){const m=document.getElementById('modal-bd');if(m)m.remove();}
 // pointer-events:none: once faded out the message stays where it was, invisible, and used to swallow taps on whatever was underneath
-function showToast(msg,isError=false,duration=2800){let t=document.getElementById('sb-toast');if(!t){t=document.createElement('div');t.id='sb-toast';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);pointer-events:none;padding:10px 18px;border-radius:22px;font-size:13px;z-index:9999;transition:opacity 0.3s;font-family:-apple-system,sans-serif;max-width:300px;text-align:center';document.body.appendChild(t);}t.textContent=msg;t.style.background=isError?'rgba(235,87,87,0.95)':'rgba(111,207,151,0.95)';t.style.color='#fff';t.style.opacity='1';clearTimeout(t._hideTimer);t._hideTimer=setTimeout(()=>{t.style.opacity='0';},duration);}
+function showToast(msg,isError=false,duration=2800){let t=document.getElementById('sb-toast');if(!t){t=document.createElement('div');t.id='sb-toast';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);pointer-events:none;padding:10px 18px;border-radius:22px;font-size:13px;z-index:9999;transition:opacity 0.3s;font-family:-apple-system,sans-serif;max-width:300px;text-align:center';document.body.appendChild(t);}if(isError){const r=recentErrorRef();if(r)msg+=' (Ref: '+r+')';}t.textContent=msg;t.style.background=isError?'rgba(235,87,87,0.95)':'rgba(111,207,151,0.95)';t.style.color='#fff';t.style.opacity='1';clearTimeout(t._hideTimer);t._hideTimer=setTimeout(()=>{t.style.opacity='0';},duration);}
+// ─── Error log: every problem keeps its reason code, so it can be reported and fixed quickly ───
+// Error messages show a short "Ref" (the code behind them); Settings → Support → Problem details lists the
+// last 30 problems in full, with a Copy button. Kept on this device only.
+var ERR_LOG=(()=>{try{return JSON.parse(localStorage.getItem('basedErrLog')||'[]').slice(0,30);}catch(e){return [];}})();
+// The reason code and details inside any error: RevenueCat/Apple/Google, Supabase, the network or the app itself
+function errInfo(e){
+  if(e==null)return {code:'UNKNOWN',detail:''};
+  if(typeof e==='string')return {code:'APP',detail:e};
+  const d=(e.data&&typeof e.data==='object')?e.data:{};
+  const pick=(...k)=>{for(const x of k){const v=e[x]!=null?e[x]:d[x];if(v!=null&&v!=='')return String(v);}return '';};
+  const readable=pick('readableErrorCode'), num=pick('code'), status=pick('status','statusCode');
+  const code=readable?(readable+(num?' '+num:'')):num?('CODE '+num):status?('HTTP '+status):(e.name&&e.name!=='Error'?e.name:'APP');
+  const detail=[pick('message'),pick('underlyingErrorMessage'),pick('details'),pick('hint')].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
+  return {code,detail:detail.slice(0,600)};
+}
+function logError(where,e){
+  const i=errInfo(e);
+  const active=document.querySelector('.screen.active');
+  ERR_LOG.unshift({t:new Date().toISOString(),where:String(where||'').slice(0,80),code:i.code,detail:i.detail,screen:active?active.id.replace('screen-',''):''});
+  if(ERR_LOG.length>30)ERR_LOG.length=30;
+  try{localStorage.setItem('basedErrLog',JSON.stringify(ERR_LOG));}catch(x){}
+  return i;
+}
+// The code of a problem logged in the last few seconds (so an error message can show its Ref)
+function recentErrorRef(){const x=ERR_LOG[0];return x&&Date.now()-new Date(x.t).getTime()<4000?x.code:'';}
+window.addEventListener('error',ev=>logError('page',ev.error||ev.message));
+window.addEventListener('unhandledrejection',ev=>logError('unhandled',ev.reason));
+// Problems the app already notes for itself (console.warn / console.error) go in the log too
+['warn','error'].forEach(k=>{const orig=console[k].bind(console);console[k]=(...a)=>{try{const err=a.find(x=>x&&typeof x==='object'&&(x.message||x.code));logError(a.filter(x=>typeof x==='string').join(' ').slice(0,80)||k,err||a.map(x=>typeof x==='string'?x:'').join(' '));}catch(x){}orig(...a);};});
+function problemDetailsText(){
+  const head=`BASED problem details\nApp: ${APP_PLATFORM}${typeof APP_BUILD!=='undefined'?' '+APP_BUILD:''} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n`;
+  return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}`).join('\n'):'\nNo problems recorded.');
+}
+function openProblemDetails(){
+  const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
+  showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:6px;text-align:center">Problem details</p><p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;text-align:center">The last problems on this device, with their reason codes. If you're asked for them, tap Copy and paste them into your email to support.</p><div style="max-height:46vh;overflow-y:auto;margin-bottom:16px;text-align:left">${rows}</div><button class="btn-primary" onclick="copyProblemDetails()" style="margin-bottom:8px">Copy details</button><button class="btn-ghost" onclick="removeModal()">Close</button>`);
+}
+async function copyProblemDetails(){
+  const txt=problemDetailsText();
+  try{await navigator.clipboard.writeText(txt);showToast('Copied ✓');}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');showToast('Copied ✓');}catch(x){showToast('Couldn’t copy — please take a screenshot instead.',true);}ta.remove();}
+}
 
 // ─── Invite friends ─────────────────────────────────────────────────────────
 // Each member's link carries their own code (?ref=aisha845), so the console can count who they bring in
@@ -5565,11 +5610,15 @@ async function storeSync(){
 }
 const storeCancelled=e=>!!e&&(e.userCancelled===true||String(e.code)==='1');
 function storeError(e,what){
-  if(storeCancelled(e))return; // closed Apple's sheet: nothing to say
-  const code=e&&String(e.code);
-  showToast(code==='3'?(ON_PLAY?'Purchases aren’t allowed on this phone (check Family Link or Google Play settings).':'Purchases aren’t allowed on this iPhone (check Screen Time settings).')
-    :code==='6'?'Your payment is waiting for approval. Your plan will start once it’s approved.'
-    :`Sorry, ${STORE_NAME} couldn’t complete ${what} just now. You haven’t been charged. Please try again shortly.`,true,4500);
+  if(storeCancelled(e))return; // closed the store's sheet: nothing to say
+  const i=logError('store: '+what,e), code=e&&String(e.code);
+  // RevenueCat's codes: 3 purchase not allowed, 5 product not available, 6 already bought, 20 payment pending
+  const msg=code==='3'?(ON_PLAY?'Purchases aren’t allowed on this phone (check Family Link or Google Play settings).':'Purchases aren’t allowed on this iPhone (check Screen Time settings).')
+    :code==='20'?'Your payment is waiting for approval. Your plan will start once it’s approved.'
+    :code==='6'?`You’ve already bought this with this ${STORE_ACCOUNT}. Tap Restore purchases in Settings to switch it on here.`
+    :code==='5'?`${ON_PLAY?'Google Play':'The App Store'} says this isn’t available to buy on this ${STORE_ACCOUNT} just now. You haven’t been charged.`
+    :`Sorry, ${STORE_NAME} couldn’t complete ${what} just now. You haven’t been charged. Please try again shortly.`;
+  showToast(msg,true,7000); // (the toast adds "Ref: <code>"; the full reason is in Settings → Support → Problem details)
 }
 // Buy BASED+ or Gold through Apple
 async function storeBuy(tier){
@@ -5642,7 +5691,10 @@ async function storeRestore(){
 function storeManageElsewhere(){
   const by=planPaidThrough();
   if(STORE_PAY&&!ON_PLAY&&by==='apple'){window.open('https://apps.apple.com/account/subscriptions','_blank');return;}
-  if(ON_PLAY&&by==='google'){window.open('https://play.google.com/store/account/subscriptions?package=com.baseddatingonline.app','_blank');return;}
+  if(ON_PLAY&&by==='google'){
+    // Google's link to one subscription's own page needs both the plan (sku) and the app (package); without the plan the Play Store may just open its home page
+    const sku=STORE_IDS[mySubTier];
+    window.open('https://play.google.com/store/account/subscriptions'+(sku?'?sku='+encodeURIComponent(sku)+'&package=com.baseddatingonline.app':''),'_blank');return;}
   const msg=by==='apple'?'Your plan is paid for through the App Store. To change or cancel it, on your iPhone go to <b>Settings</b>, tap your name, then <b>Subscriptions</b>.'
     :by==='google'?'Your plan is paid for through Google Play. To change or cancel it, open the <b>Play Store</b> app, tap your profile picture, then <b>Payments and subscriptions</b>.'
     :'Your plan is paid for on the BASED website, so it’s changed or cancelled there, signed in with this account.';
