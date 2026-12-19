@@ -1527,23 +1527,25 @@ function errInfo(e){
 function logError(where,e){
   const i=errInfo(e);
   const active=document.querySelector('.screen.active');
-  ERR_LOG.unshift({t:new Date().toISOString(),where:String(where||'').slice(0,80),code:i.code,detail:i.detail,screen:active?active.id.replace('screen-',''):''});
+  // Live-connection drops (the phone pausing the app, e.g. under a store's payment sheet) are noted but marked minor
+  const minor=/CHANNEL_ERROR|TIMED_OUT|socket|transport failure|1006/i.test(String(where)+' '+i.code+' '+i.detail);
+  ERR_LOG.unshift({t:new Date().toISOString(),where:String(where||'').slice(0,80),code:i.code,detail:i.detail,screen:active?active.id.replace('screen-',''):'',minor});
   if(ERR_LOG.length>30)ERR_LOG.length=30;
   try{localStorage.setItem('basedErrLog',JSON.stringify(ERR_LOG));}catch(x){}
   return i;
 }
 // The code of a problem logged in the last few seconds (so an error message can show its Ref)
-function recentErrorRef(){const x=ERR_LOG[0];return x&&Date.now()-new Date(x.t).getTime()<4000?x.code:'';}
+function recentErrorRef(){const x=ERR_LOG.find(e=>!e.minor);return x&&Date.now()-new Date(x.t).getTime()<4000?x.code:'';}
 window.addEventListener('error',ev=>logError('page',ev.error||ev.message));
 window.addEventListener('unhandledrejection',ev=>logError('unhandled',ev.reason));
 // Problems the app already notes for itself (console.warn / console.error) go in the log too
 ['warn','error'].forEach(k=>{const orig=console[k].bind(console);console[k]=(...a)=>{try{const err=a.find(x=>x&&typeof x==='object'&&(x.message||x.code));logError(a.filter(x=>typeof x==='string').join(' ').slice(0,80)||k,err||a.map(x=>typeof x==='string'?x:'').join(' '));}catch(x){}orig(...a);};});
 function problemDetailsText(){
   const head=`BASED problem details\nApp: ${APP_PLATFORM}${typeof APP_BUILD!=='undefined'?' '+APP_BUILD:''} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n`;
-  return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}`).join('\n'):'\nNo problems recorded.');
+  return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}${x.minor?' (minor)':''}`).join('\n'):'\nNo problems recorded.');
 }
 function openProblemDetails(){
-  const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
+  const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)${x.minor?';opacity:.55':''}"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}${x.minor?' <i>(connection dropped for a moment: usually harmless)</i>':''}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
   showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:6px;text-align:center">Problem details</p><p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;text-align:center">The last problems on this device, with their reason codes. If you're asked for them, tap Copy and paste them into your email to support.</p><div style="max-height:46vh;overflow-y:auto;margin-bottom:16px;text-align:left">${rows}</div><button class="btn-primary" onclick="copyProblemDetails()" style="margin-bottom:8px">Copy details</button><button class="btn-ghost" onclick="removeModal()">Close</button>`);
 }
 async function copyProblemDetails(){
@@ -5631,8 +5633,17 @@ async function storeBuy(tier){
     // Google Play: moving between BASED+ and Gold replaces the plan already paid for there, rather than adding a second one.
     // Up to Gold starts now, charging just the difference for the rest of the month; down to BASED+ starts when the paid month ends.
     // (Apple does this by itself, as both plans are in one subscription group.)
-    if(ON_PLAY&&mySubSource==='google'&&mySubStatusLive()&&STORE_IDS[mySubTier]&&mySubTier!==tier)
-      buy.googleProductChangeInfo={oldProductIdentifier:STORE_IDS[mySubTier],prorationMode:tier==='gold'?2:6};
+    // Which plan Google holds is asked of Google (through RevenueCat) at the moment of buying, never taken from what
+    // BASED last loaded: a plan that has just ended there must not be "replaced", or Google refuses the purchase.
+    if(ON_PLAY){
+      const other=tier==='gold'?'plus':'gold';
+      let cur=null;
+      try{
+        const r=await RC().getCustomerInfo();const ci=(r&&r.customerInfo)||r||{};
+        cur=Object.values((ci.entitlements&&ci.entitlements.active)||{}).find(e=>String(e.store||'').toUpperCase()==='PLAY_STORE'&&String(e.productIdentifier||'').split(':')[0]===STORE_IDS[other]);
+      }catch(e){logError('store: checking current Google plan',e);}
+      if(cur)buy.googleProductChangeInfo={oldProductIdentifier:STORE_IDS[other],prorationMode:tier==='gold'?2:6};
+    }
     await RC().purchaseStoreProduct(buy);
     busyModal('Confirming your purchase…');
     await storeAfterPurchase();
