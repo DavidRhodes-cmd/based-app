@@ -1261,7 +1261,7 @@ const APP_PLATFORM=IS_APP&&typeof window.Capacitor.getPlatform==='function'?wind
 const STORE_PAY=APP_PLATFORM==='ios'||APP_PLATFORM==='android';
 // Which version of BASED this is: the web code's date stamp (change it with every release), plus the phone app's own
 // version and build number when running as an app. Shown in Problem details and saved with every problem.
-const APP_BUILD='web 2026-12-19d';
+const APP_BUILD='web 2026-12-19e';
 let NATIVE_BUILD='';
 try{const A=IS_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.getInfo)A.getInfo().then(i=>{if(i)NATIVE_BUILD=`app ${i.version||'?'} (${i.build||'?'})`;}).catch(()=>{});}catch(e){}
 const appVersion=()=>APP_BUILD+(NATIVE_BUILD?' · '+NATIVE_BUILD:'');
@@ -5558,7 +5558,10 @@ const RC_IOS_KEY='appl_LUZzKbSsQKFPyXzysCyXebuZtuX'; // RevenueCat → API keys 
 const RC_ANDROID_KEY='goog_cdMvabexTMiJCsmeTWVFSgiucaF'; // RevenueCat → API keys → the Play Store app's public key (safe to be in the app)
 const STORE_NAME=ON_PLAY?'Google Play':'the App Store';
 const STORE_ACCOUNT=ON_PLAY?'Google account':'Apple ID';
-const STORE_IDS={plus:'based_plus_monthly',gold:'based_gold_monthly'};
+// Store product ids. Google Play's BASED+ is 'based_plus' (its first id, based_plus_monthly, stopped selling there in
+// Dec 2026 with a Google "server error"); Apple keeps based_plus_monthly. The server knows both.
+const STORE_IDS={plus:ON_PLAY?'based_plus':'based_plus_monthly',gold:'based_gold_monthly'};
+const STORE_OLD_IDS={plus:ON_PLAY?['based_plus_monthly']:[],gold:[]}; // older ids still recognised as a current plan
 const APPLE_TERMS_URL='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 // (STORE_PAY, APP_PLATFORM, mySubSource and storeProducts are set near the top, by IS_APP)
 let storeTopUps={};       // store product id -> the store's product (one-off packs)
@@ -5648,9 +5651,10 @@ async function storeBuy(tier){
       let cur=null;
       try{
         const r=await RC().getCustomerInfo();const ci=(r&&r.customerInfo)||r||{};
-        cur=Object.values((ci.entitlements&&ci.entitlements.active)||{}).find(e=>String(e.store||'').toUpperCase()==='PLAY_STORE'&&String(e.productIdentifier||'').split(':')[0]===STORE_IDS[other]);
+        const ids=[STORE_IDS[other],...STORE_OLD_IDS[other]];
+        cur=Object.values((ci.entitlements&&ci.entitlements.active)||{}).find(e=>String(e.store||'').toUpperCase()==='PLAY_STORE'&&ids.includes(String(e.productIdentifier||'').split(':')[0]));
       }catch(e){logError('store: checking current Google plan',e);}
-      if(cur)buy.googleProductChangeInfo={oldProductIdentifier:STORE_IDS[other],prorationMode:tier==='gold'?2:6};
+      if(cur)buy.googleProductChangeInfo={oldProductIdentifier:String(cur.productIdentifier).split(':')[0],prorationMode:tier==='gold'?2:6};
     }
     const pr=buy.product||{}, opt=pr.defaultOption||{};
     attempt=`${pr.identifier||'?'}${ON_PLAY?' · option '+(opt.id||'none')+(opt.isBasePlan===false?' (offer)':''):''}${buy.googleProductChangeInfo?' · replacing '+buy.googleProductChangeInfo.oldProductIdentifier:''} · price ${pr.priceString||'?'}`;
