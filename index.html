@@ -1259,6 +1259,12 @@ const IS_APP=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='fu
 // The phone apps take payments through their own store: Apple on iPhone, Google Play on Android (see "Paying in the phone apps")
 const APP_PLATFORM=IS_APP&&typeof window.Capacitor.getPlatform==='function'?window.Capacitor.getPlatform():'web';
 const STORE_PAY=APP_PLATFORM==='ios'||APP_PLATFORM==='android';
+// Which version of BASED this is: the web code's date stamp (change it with every release), plus the phone app's own
+// version and build number when running as an app. Shown in Problem details and saved with every problem.
+const APP_BUILD='web 2026-12-19d';
+let NATIVE_BUILD='';
+try{const A=IS_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.getInfo)A.getInfo().then(i=>{if(i)NATIVE_BUILD=`app ${i.version||'?'} (${i.build||'?'})`;}).catch(()=>{});}catch(e){}
+const appVersion=()=>APP_BUILD+(NATIVE_BUILD?' · '+NATIVE_BUILD:'');
 const ON_PLAY=APP_PLATFORM==='android';
 let mySubSource=null;     // where the plan is paid for: stripe | apple | google (null = nowhere yet)
 let storeProducts={};     // {plus:{product, price, intro}, gold:{…}} from Apple or Google Play
@@ -1529,23 +1535,24 @@ function logError(where,e){
   const active=document.querySelector('.screen.active');
   // Live-connection drops (the phone pausing the app, e.g. under a store's payment sheet) are noted but marked minor
   const minor=/CHANNEL_ERROR|TIMED_OUT|socket|transport failure|1006/i.test(String(where)+' '+i.code+' '+i.detail);
-  ERR_LOG.unshift({t:new Date().toISOString(),where:String(where||'').slice(0,80),code:i.code,detail:i.detail,screen:active?active.id.replace('screen-',''):'',minor});
+  ERR_LOG.unshift({t:new Date().toISOString(),v:appVersion(),where:String(where||'').slice(0,200),code:i.code,detail:i.detail,screen:active?active.id.replace('screen-',''):'',minor});
   if(ERR_LOG.length>30)ERR_LOG.length=30;
   try{localStorage.setItem('basedErrLog',JSON.stringify(ERR_LOG));}catch(x){}
   return i;
 }
 // The code of a problem logged in the last few seconds (so an error message can show its Ref)
-function recentErrorRef(){const x=ERR_LOG.find(e=>!e.minor);return x&&Date.now()-new Date(x.t).getTime()<4000?x.code:'';}
+const isMinor=x=>x.minor||/CHANNEL_ERROR|TIMED_OUT|socket|transport failure/i.test((x.where||'')+' '+(x.code||'')+' '+(x.detail||''));
+function recentErrorRef(){const x=ERR_LOG.find(e=>!isMinor(e));return x&&Date.now()-new Date(x.t).getTime()<4000?x.code:'';}
 window.addEventListener('error',ev=>logError('page',ev.error||ev.message));
 window.addEventListener('unhandledrejection',ev=>logError('unhandled',ev.reason));
 // Problems the app already notes for itself (console.warn / console.error) go in the log too
 ['warn','error'].forEach(k=>{const orig=console[k].bind(console);console[k]=(...a)=>{try{const err=a.find(x=>x&&typeof x==='object'&&(x.message||x.code));logError(a.filter(x=>typeof x==='string').join(' ').slice(0,80)||k,err||a.map(x=>typeof x==='string'?x:'').join(' '));}catch(x){}orig(...a);};});
 function problemDetailsText(){
-  const head=`BASED problem details\nApp: ${APP_PLATFORM}${typeof APP_BUILD!=='undefined'?' '+APP_BUILD:''} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n`;
-  return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}${x.minor?' (minor)':''}`).join('\n'):'\nNo problems recorded.');
+  const head=`BASED problem details\nApp: ${APP_PLATFORM} · ${appVersion()} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n`;
+  return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}${isMinor(x)?' (minor)':''}\n  version: ${x.v||'older version'}`).join('\n'):'\nNo problems recorded.');
 }
 function openProblemDetails(){
-  const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)${x.minor?';opacity:.55':''}"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}${x.minor?' <i>(connection dropped for a moment: usually harmless)</i>':''}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
+  const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)${isMinor(x)?';opacity:.55':''}"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}${isMinor(x)?' <i>(connection dropped for a moment: usually harmless)</i>':''}</p><p style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${esc(x.v||'older version')}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
   showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:6px;text-align:center">Problem details</p><p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;text-align:center">The last problems on this device, with their reason codes. If you're asked for them, tap Copy and paste them into your email to support.</p><div style="max-height:46vh;overflow-y:auto;margin-bottom:16px;text-align:left">${rows}</div><button class="btn-primary" onclick="copyProblemDetails()" style="margin-bottom:8px">Copy details</button><button class="btn-ghost" onclick="removeModal()">Close</button>`);
 }
 async function copyProblemDetails(){
@@ -5611,9 +5618,9 @@ async function storeSync(){
   }catch(e){return {ok:false,data:{}};}
 }
 const storeCancelled=e=>!!e&&(e.userCancelled===true||String(e.code)==='1');
-function storeError(e,what){
+function storeError(e,what,attempt){
   if(storeCancelled(e))return; // closed the store's sheet: nothing to say
-  const i=logError('store: '+what,e), code=e&&String(e.code);
+  const i=logError('store: '+what+(attempt?' ['+attempt+']':''),e), code=e&&String(e.code);
   // RevenueCat's codes: 3 purchase not allowed, 5 product not available, 6 already bought, 20 payment pending
   const msg=code==='3'?(ON_PLAY?'Purchases aren’t allowed on this phone (check Family Link or Google Play settings).':'Purchases aren’t allowed on this iPhone (check Screen Time settings).')
     :code==='20'?'Your payment is waiting for approval. Your plan will start once it’s approved.'
@@ -5627,6 +5634,7 @@ async function storeBuy(tier){
   if(storeBusy)return;
   if(planPaidThrough()==='stripe'&&mySubStatusLive()){storeManageElsewhere();return;}
   storeBusy=true;busyModal(`Opening ${STORE_NAME}…`);
+  let attempt='';
   try{
     if(!(await storeInit())||!storeProducts[tier]){removeModal();showToast(`${ON_PLAY?'Google Play':'The App Store'} isn’t available just now. Please try again shortly.`,true,4000);return;}
     const buy={product:storeProducts[tier].product};
@@ -5644,10 +5652,12 @@ async function storeBuy(tier){
       }catch(e){logError('store: checking current Google plan',e);}
       if(cur)buy.googleProductChangeInfo={oldProductIdentifier:STORE_IDS[other],prorationMode:tier==='gold'?2:6};
     }
+    const pr=buy.product||{}, opt=pr.defaultOption||{};
+    attempt=`${pr.identifier||'?'}${ON_PLAY?' · option '+(opt.id||'none')+(opt.isBasePlan===false?' (offer)':''):''}${buy.googleProductChangeInfo?' · replacing '+buy.googleProductChangeInfo.oldProductIdentifier:''} · price ${pr.priceString||'?'}`;
     await RC().purchaseStoreProduct(buy);
     busyModal('Confirming your purchase…');
     await storeAfterPurchase();
-  }catch(e){removeModal();storeError(e,'your purchase');}
+  }catch(e){removeModal();storeError(e,'your purchase',attempt);}
   finally{storeBusy=false;}
 }
 // After Apple confirms: the server sets the plan (RevenueCat's webhook does it too, whichever comes first)
