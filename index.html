@@ -1261,13 +1261,14 @@ const APP_PLATFORM=IS_APP&&typeof window.Capacitor.getPlatform==='function'?wind
 const STORE_PAY=APP_PLATFORM==='ios'||APP_PLATFORM==='android';
 // Which version of BASED this is: the web code's date stamp (change it with every release), plus the phone app's own
 // version and build number when running as an app. Shown in Problem details and saved with every problem.
-const APP_BUILD='web 2026-12-19e';
+const APP_BUILD='web 2026-12-19f';
 let NATIVE_BUILD='';
 try{const A=IS_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.getInfo)A.getInfo().then(i=>{if(i)NATIVE_BUILD=`app ${i.version||'?'} (${i.build||'?'})`;}).catch(()=>{});}catch(e){}
 const appVersion=()=>APP_BUILD+(NATIVE_BUILD?' · '+NATIVE_BUILD:'');
 const ON_PLAY=APP_PLATFORM==='android';
 let mySubSource=null;     // where the plan is paid for: stripe | apple | google (null = nowhere yet)
-let storeProducts={};     // {plus:{product, price, intro}, gold:{…}} from Apple or Google Play
+let storeProducts={};
+const STORE_SEEN={}; // what Google Play offered for each plan (shown in Problem details)     // {plus:{product, price, intro}, gold:{…}} from Apple or Google Play
 const PUBLIC_URL=IS_APP?'https://www.baseddatingonline.com/':window.location.origin+window.location.pathname;
 const sb = createClient(
   'https://okubbpsvaogqzdtajiqz.supabase.co',
@@ -1548,12 +1549,12 @@ window.addEventListener('unhandledrejection',ev=>logError('unhandled',ev.reason)
 // Problems the app already notes for itself (console.warn / console.error) go in the log too
 ['warn','error'].forEach(k=>{const orig=console[k].bind(console);console[k]=(...a)=>{try{const err=a.find(x=>x&&typeof x==='object'&&(x.message||x.code));logError(a.filter(x=>typeof x==='string').join(' ').slice(0,80)||k,err||a.map(x=>typeof x==='string'?x:'').join(' '));}catch(x){}orig(...a);};});
 function problemDetailsText(){
-  const head=`BASED problem details\nApp: ${APP_PLATFORM} · ${appVersion()} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n`;
+  const head=`BASED problem details\nApp: ${APP_PLATFORM} · ${appVersion()} · Account: ${currentUser?String(currentUser.id).slice(0,8):'signed out'} · Copied: ${new Date().toISOString()}\n${Object.keys(STORE_SEEN).length?'Google Play offered: '+Object.values(STORE_SEEN).join(' | ')+'\n':''}`;
   return head+(ERR_LOG.length?ERR_LOG.map(x=>`\n${x.t.replace('T',' ').slice(0,19)} UTC · ${x.screen||'-'} · ${x.where}\n  ${x.code}${x.detail?' — '+x.detail:''}${isMinor(x)?' (minor)':''}\n  version: ${x.v||'older version'}`).join('\n'):'\nNo problems recorded.');
 }
 function openProblemDetails(){
   const rows=ERR_LOG.length?ERR_LOG.map(x=>`<div style="padding:9px 0;border-top:0.5px solid rgba(255,255,255,0.08)${isMinor(x)?';opacity:.55':''}"><p style="font-size:11.5px;color:var(--text-muted)">${esc(x.t.replace('T',' ').slice(0,16))} · ${esc(x.screen||'-')} · ${esc(x.where)}</p><p style="font-size:12.5px;color:var(--text-on-dark);margin-top:2px;word-break:break-word"><b style="color:var(--gold-light)">${esc(x.code)}</b>${x.detail?' — '+esc(x.detail):''}${isMinor(x)?' <i>(connection dropped for a moment: usually harmless)</i>':''}</p><p style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${esc(x.v||'older version')}</p></div>`).join(''):'<p style="font-size:13px;color:var(--text-muted);padding:10px 0">No problems recorded on this device.</p>';
-  showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:6px;text-align:center">Problem details</p><p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;text-align:center">The last problems on this device, with their reason codes. If you're asked for them, tap Copy and paste them into your email to support.</p><div style="max-height:46vh;overflow-y:auto;margin-bottom:16px;text-align:left">${rows}</div><button class="btn-primary" onclick="copyProblemDetails()" style="margin-bottom:8px">Copy details</button><button class="btn-ghost" onclick="removeModal()">Close</button>`);
+  showModal(`<p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:6px;text-align:center">Problem details</p><p style="font-size:12.5px;color:var(--text-muted);line-height:1.5;margin-bottom:10px;text-align:center">The last problems on this device, with their reason codes. If you're asked for them, tap Copy and paste them into your email to support.</p><p style="font-size:11px;color:var(--text-muted);text-align:center;margin-bottom:8px">Version: ${esc(appVersion())}</p>${Object.keys(STORE_SEEN).length?`<p style="font-size:11px;color:var(--text-muted);text-align:left;margin-bottom:8px;word-break:break-word">Google Play offered: ${esc(Object.values(STORE_SEEN).join(' | '))}</p>`:''}<div style="max-height:46vh;overflow-y:auto;margin-bottom:16px;text-align:left">${rows}</div><button class="btn-primary" onclick="copyProblemDetails()" style="margin-bottom:8px">Copy details</button><button class="btn-ghost" onclick="removeModal()">Close</button>`);
 }
 async function copyProblemDetails(){
   const txt=problemDetailsText();
@@ -5595,8 +5596,20 @@ function storeInit(){
         const st=elig[id]&&elig[id].status;
         // First-month price: only while the store says this account can still have it
         // (Google Play only offers its introductory price to accounts that can have it, so its price is shown as given)
-        const intro=pr.introPrice&&pr.introPrice.priceString&&(ON_PLAY||st===2||(st===0&&!(PRICES&&PRICES.first_month===false)))?pr.introPrice.priceString:null;
-        out[t]={product:pr,price:pr.priceString,intro};
+        let intro=pr.introPrice&&pr.introPrice.priceString&&(st===2||(st===0&&!(PRICES&&PRICES.first_month===false)))?pr.introPrice.priceString:null;
+        let price=pr.priceString, offerOption=null;
+        if(ON_PLAY){
+          // Google Play lists only the offers this Google account can have. The first-month offer is the option that
+          // isn't the base plan and has a paid first phase; it is bought explicitly, so Google can't drop it.
+          const opts=pr.subscriptionOptions||[];
+          const base=opts.find(o=>o.isBasePlan);
+          offerOption=opts.find(o=>!o.isBasePlan&&o.introPhase&&o.introPhase.price)||null;
+          const fmt=ph=>ph&&ph.price&&ph.price.formatted;
+          price=fmt(base&&base.fullPricePhase)||price;
+          intro=offerOption?fmt(offerOption.introPhase):null;
+          STORE_SEEN[t]=`${pr.identifier}: ${opts.map(o=>(o.isBasePlan?'base ':'offer ')+(o.id||'?')+(o.introPhase?' (first '+fmt(o.introPhase)+')':'')+(o.fullPricePhase?' '+fmt(o.fullPricePhase):'')).join(', ')||'no options'}`;
+        }
+        out[t]={product:pr,price,intro,offerOption};
       }
       storeProducts=out;
       return true;
@@ -5656,9 +5669,12 @@ async function storeBuy(tier){
       }catch(e){logError('store: checking current Google plan',e);}
       if(cur)buy.googleProductChangeInfo={oldProductIdentifier:String(cur.productIdentifier).split(':')[0],prorationMode:tier==='gold'?2:6};
     }
-    const pr=buy.product||{}, opt=pr.defaultOption||{};
+    const sp=storeProducts[tier], pr=buy.product||{}, opt=(ON_PLAY&&sp.offerOption)||pr.defaultOption||{};
     attempt=`${pr.identifier||'?'}${ON_PLAY?' · option '+(opt.id||'none')+(opt.isBasePlan===false?' (offer)':''):''}${buy.googleProductChangeInfo?' · replacing '+buy.googleProductChangeInfo.oldProductIdentifier:''} · price ${pr.priceString||'?'}`;
-    await RC().purchaseStoreProduct(buy);
+    if(ON_PLAY&&sp.offerOption){
+      const o={subscriptionOption:sp.offerOption};if(buy.googleProductChangeInfo)o.googleProductChangeInfo=buy.googleProductChangeInfo;
+      await RC().purchaseSubscriptionOption(o);
+    }else await RC().purchaseStoreProduct(buy);
     busyModal('Confirming your purchase…');
     await storeAfterPurchase();
   }catch(e){removeModal();storeError(e,'your purchase',attempt);}
