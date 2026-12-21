@@ -1261,7 +1261,7 @@ const APP_PLATFORM=IS_APP&&typeof window.Capacitor.getPlatform==='function'?wind
 const STORE_PAY=APP_PLATFORM==='ios'||APP_PLATFORM==='android';
 // Which version of BASED this is: the web code's date stamp (change it with every release), plus the phone app's own
 // version and build number when running as an app. Shown in Problem details and saved with every problem.
-const APP_BUILD='web 2026-12-19f';
+const APP_BUILD='web 2026-12-20a';
 let NATIVE_BUILD='';
 try{const A=IS_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.getInfo)A.getInfo().then(i=>{if(i)NATIVE_BUILD=`app ${i.version||'?'} (${i.build||'?'})`;}).catch(()=>{});}catch(e){}
 const appVersion=()=>APP_BUILD+(NATIVE_BUILD?' · '+NATIVE_BUILD:'');
@@ -6856,7 +6856,7 @@ function toggleLocationMode(){
     const ask=++travelWait;
     // Some phones never answer at all (e.g. location permission missing): give up after 25 seconds
     const giveUp=setTimeout(()=>{if(travelWait!==ask)return;travelWait=0;applyLocationModeUI();
-      showToast(IS_APP?"BASED couldn't get your location. Check Settings → Privacy & Security → Location Services → BASED is set to While Using the App, then try again.":"Couldn't get your location — check location access is allowed for this site, then try again.",true,8000);},25000);
+      showToast(IS_APP?(ON_PLAY?"BASED couldn't get your location. Open your phone's Settings → Apps → BASED → Permissions → Location, choose Allow only while using the app, then try again.":"BASED couldn't get your location. Check Settings → Privacy & Security → Location Services → BASED is set to While Using the App, then try again."):"Couldn't get your location — check location access is allowed for this site, then try again.",true,8000);},25000);
     navigator.geolocation.getCurrentPosition(
       async pos=>{
         clearTimeout(giveUp);if(travelWait!==ask)return;travelWait=0; // cancelled meanwhile
@@ -6874,14 +6874,14 @@ function toggleLocationMode(){
         let msg;
         if(err.code===1){
           msg=IS_APP
-            ? "BASED isn't allowed to use your location. Go to Settings → Privacy & Security → Location Services → BASED → While Using the App, then try again."
+            ? (ON_PLAY?"BASED isn't allowed to use your location. Open your phone's Settings → Apps → BASED → Permissions → Location, choose Allow only while using the app, then try again.":"BASED isn't allowed to use your location. Go to Settings → Privacy & Security → Location Services → BASED → While Using the App, then try again.")
             : /iPhone|iPad|iPod/.test(navigator.userAgent)
             ? "Location is blocked. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App, then try again."
             : "Location is blocked for this site. Allow location in your browser's site settings, then try again.";
         }else if(err.code===3){
           msg="Couldn't get a location fix in time — try again, ideally near a window or with Wi-Fi on.";
         }else{
-          msg="Your device couldn't determine its location right now. Check Location Services is switched on and try again.";
+          msg=ON_PLAY?"Your phone couldn't work out its location right now. Check Location is switched on (swipe down from the top of the screen) and try again.":"Your device couldn't determine its location right now. Check Location Services is switched on and try again.";
         }
         showToast(msg,true,8000);
       },
@@ -8317,9 +8317,23 @@ const LEAVING_REASONS=[
   ['app_problems','Problems with the app'],
   ['other','Something else']
 ];
+// What deleting does to a paid plan. BASED cancels a plan paid on the website (Stripe), but only the
+// member can cancel one paid through Google Play or the App Store, so say so plainly before they delete
+function deleteSubNote(){
+  if(!isPremium)return '';
+  const by=planPaidThrough(),name=TIER_LABEL[(PERMS&&PERMS.tier)||'plus'];
+  const lnk=t=>`<button type="button" onclick="storeManageElsewhere()" style="display:block;margin:8px auto 0;background:none;border:none;padding:4px 0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;font-family:var(--sans);font-size:14px;cursor:pointer">${t}</button>`;
+  if(by==='google'||by==='apple'){
+    if(!mySubStatusLive()||myCancelAt)return ''; // already cancelled: nothing more will be charged
+    return by==='google'
+      ?` <b style="color:var(--text-on-dark)">Your ${name} subscription is paid through Google Play, and deleting your profile doesn’t cancel it.</b> Please cancel it first: open the Play Store app, tap your profile picture, then Payments and subscriptions, then Subscriptions.${ON_PLAY?lnk('Open my Google Play subscriptions'):''}`
+      :` <b style="color:var(--text-on-dark)">Your ${name} subscription is paid through the App Store, and deleting your profile doesn’t cancel it.</b> Please cancel it first: on your iPhone open Settings, tap your name, then Subscriptions.${STORE_PAY&&!ON_PLAY?lnk('Open my App Store subscriptions'):''}`;
+  }
+  return ` Your ${name} subscription will be cancelled immediately.`;
+}
 function confirmDelete(){
   const opts=LEAVING_REASONS.map(([v,l])=>`<label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid rgba(255,255,255,0.12);border-radius:10px;margin-bottom:8px;cursor:pointer;text-align:left"><input type="checkbox" name="leave-reason" value="${v}" style="accent-color:var(--gold);width:17px;height:17px;flex-shrink:0" /><span style="font-size:14px;color:var(--text-on-dark)">${l}</span></label>`).join('');
-  showModal(`<div style="width:56px;height:56px;border-radius:50%;background:rgba(235,87,87,0.1);border:0.5px solid rgba(235,87,87,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 18px"><i class="ti ti-trash" style="font-size:24px;color:var(--red)"></i></div><p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:12px;line-height:1.3">Delete your profile?</p><p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">Do you want to delete your profile and all your data held on the BASED app?${isPremium?` Your ${TIER_LABEL[(PERMS&&PERMS.tier)||'plus']} subscription will be cancelled immediately.`:''}</p><p style="font-size:14px;color:var(--text-on-dark);margin-bottom:4px;text-align:left">Before you go, why are you leaving?</p><p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;text-align:left">Optional. Tick any that apply. It helps us make BASED better, and it isn’t linked to your name or email.</p><div style="max-height:34vh;overflow-y:auto;margin-bottom:14px">${opts}<textarea id="leave-comment" maxlength="2000" placeholder="Anything else you’d like to tell us? (optional)" class="form-input" style="min-height:76px;resize:vertical;font-size:14px;margin-top:4px"></textarea><p style="font-size:11px;color:var(--text-muted);margin-top:6px;text-align:left">Please don’t include anyone’s name or contact details.</p></div><div style="display:flex;flex-direction:column;gap:11px"><button class="btn-primary" onclick="removeModal()" style="width:100%">Cancel</button><button onclick="askDeleteSure()" style="background:transparent;color:var(--red);border:0.5px solid rgba(235,87,87,0.45);border-radius:13px;padding:13px 20px;font-size:15px;cursor:pointer;width:100%;font-family:var(--sans)">Delete everything</button></div>`);
+  showModal(`<div style="width:56px;height:56px;border-radius:50%;background:rgba(235,87,87,0.1);border:0.5px solid rgba(235,87,87,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 18px"><i class="ti ti-trash" style="font-size:24px;color:var(--red)"></i></div><p style="font-family:var(--serif);font-size:20px;color:var(--text-on-dark);margin-bottom:12px;line-height:1.3">Delete your profile?</p><p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">Do you want to delete your profile and all your data held on the BASED app?${deleteSubNote()}</p><p style="font-size:14px;color:var(--text-on-dark);margin-bottom:4px;text-align:left">Before you go, why are you leaving?</p><p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;text-align:left">Optional. Tick any that apply. It helps us make BASED better, and it isn’t linked to your name or email.</p><div style="max-height:34vh;overflow-y:auto;margin-bottom:14px">${opts}<textarea id="leave-comment" maxlength="2000" placeholder="Anything else you’d like to tell us? (optional)" class="form-input" style="min-height:76px;resize:vertical;font-size:14px;margin-top:4px"></textarea><p style="font-size:11px;color:var(--text-muted);margin-top:6px;text-align:left">Please don’t include anyone’s name or contact details.</p></div><div style="display:flex;flex-direction:column;gap:11px"><button class="btn-primary" onclick="removeModal()" style="width:100%">Cancel</button><button onclick="askDeleteSure()" style="background:transparent;color:var(--red);border:0.5px solid rgba(235,87,87,0.45);border-radius:13px;padding:13px 20px;font-size:15px;cursor:pointer;width:100%;font-family:var(--sans)">Delete everything</button></div>`);
 }
 
 function confirmLogout(){
